@@ -1,0 +1,3034 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>The Coffee Lab</title>
+  <meta name="theme-color" content="#09090B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="The Coffee Lab" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- React 18 & Babel Standalone -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #09090B;
+      color: #FAFAFA;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hide native number spin buttons for custom terracotta stepper arrows */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Precision Minimal Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+      background: #27272A;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #C86D44;
+      border: 2px solid #09090B;
+      margin-top: -6px;
+      box-shadow: 0 0 0 1px rgba(200, 109, 68, 0.5);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.18);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 4px;
+      border-radius: 999px;
+      background: #27272A;
+    }
+    input[type="range"]::-moz-range-thumb {
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #C86D44;
+      border: 2px solid #09090B;
+    }
+
+    /* Subtle Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272A;
+      border-radius: 999px;
+    }
+  </style>
+
+  <!-- Dynamic White-on-Black V60 Server Icon + Standalone Web App Manifest Generator -->
+  <script>
+    (function initPwaManifestAndIcon() {
+      const svgIcon = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+          <rect width="512" height="512" rx="112" fill="#09090B"/>
+          <g fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M 152 110 L 360 110 L 296 226 L 216 226 Z"/>
+            <path d="M 344 134 C 384 134 384 196 322 196"/>
+            <line x1="194" y1="226" x2="318" y2="226"/>
+            <path d="M 218 226 L 164 366 C 156 388 172 410 196 410 L 316 410 C 340 410 356 388 348 366 L 294 226"/>
+            <path d="M 326 266 C 378 266 384 344 342 356"/>
+            <path d="M 184 336 Q 222 324 256 336 T 328 336" stroke-width="18"/>
+          </g>
+        </svg>
+      `;
+
+      const svgBlob = new Blob([svgIcon], { type: 'image/svg+xml' });
+      const svgUrl = URL.createObjectURL(svgBlob);
+
+      const img = new Image();
+      img.onload = function () {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, 512, 512);
+        const pngDataUrl = canvas.toDataURL('image/png');
+
+        const iconLink = document.createElement('link');
+        iconLink.rel = 'icon';
+        iconLink.type = 'image/png';
+        iconLink.href = pngDataUrl;
+        document.head.appendChild(iconLink);
+
+        const appleLink = document.createElement('link');
+        appleLink.rel = 'apple-touch-icon';
+        appleLink.href = pngDataUrl;
+        document.head.appendChild(appleLink);
+
+        const manifest = {
+          name: 'The Coffee Lab',
+          short_name: 'Coffee Lab',
+          description: 'Sensory Calibration & V60 Dial-In Studio',
+          start_url: '.',
+          display: 'standalone',
+          orientation: 'portrait-primary',
+          background_color: '#09090B',
+          theme_color: '#09090B',
+          icons: [
+            {
+              src: pngDataUrl,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = manifestUrl;
+        document.head.appendChild(manifestLink);
+
+        URL.revokeObjectURL(svgUrl);
+      };
+      img.src = svgUrl;
+
+      // Offline Service Worker Cache (for instant Airplane Mode cold starts)
+      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+        const swCode = `
+          const CACHE_NAME = 'coffee-lab-offline-v1';
+          const CDN_ASSETS = [
+            'https://cdn.tailwindcss.com',
+            'https://unpkg.com/react@18/umd/react.production.min.js',
+            'https://unpkg.com/react-dom@18/umd/react-dom.production.min.js',
+            'https://unpkg.com/@babel/standalone/babel.min.js',
+            'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap'
+          ];
+
+          self.addEventListener('install', (event) => {
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => {
+                return Promise.allSettled(
+                  [self.registration.scope, ...CDN_ASSETS].map((url) =>
+                    fetch(url, { mode: 'cors' })
+                      .then((res) => { if (res.ok) cache.put(url, res); })
+                      .catch(() => {})
+                  )
+                );
+              })
+            );
+            self.skipWaiting();
+          });
+
+          self.addEventListener('activate', (event) => {
+            event.waitUntil(self.clients.claim());
+          });
+
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              caches.match(event.request).then((cached) => {
+                const networkFetch = fetch(event.request)
+                  .then((response) => {
+                    if (response && (response.status === 200 || response.type === 'opaque')) {
+                      const clone = response.clone();
+                      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+                    }
+                    return response;
+                  })
+                  .catch(() => cached);
+                return cached || networkFetch;
+              })
+            );
+          });
+        `;
+        try {
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch (_) {}
+      }
+    })();
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo, useRef, useCallback, useEffect } = React;
+
+    // ============================================================================
+    // WHITE-ON-BLACK V60 SERVER LOGO
+    // ============================================================================
+    const V60LogoIcon = ({ className = "w-6 h-6" }) => (
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+        <path d="M 18 12 L 46 12 L 37 28 L 27 28 Z" />
+        <path d="M 43 16 C 50 16 50 24 41 24" />
+        <line x1="24" y1="28" x2="40" y2="28" />
+        <path d="M 27 28 L 19 48 C 18 51 20 54 24 54 L 40 54 C 44 54 46 51 45 48 L 37 28" />
+        <path d="M 41 34 C 49 34 50 45 44 47" />
+        <path d="M 22 44 Q 27 42 32 44 T 42 44" strokeWidth="2.6" />
+      </svg>
+    );
+
+    // ============================================================================
+    // 1. WORLD ATLAS ORIGINS (37 COFFEE PRODUCING COUNTRIES)
+    // ============================================================================
+    const ATLAS_COUNTRIES = [
+      { id: 'ethiopia', name: 'Ethiopia', region: 'Africa', density: 0.92, defaultProcess: 'washed', bias: { sweetness: 64, acidity: 86, clarity: 88, body: 54 }, notes: 'High-elevation heirloom lots; floral bergamot, jasmine, and stone-fruit aromatics.' },
+      { id: 'kenya', name: 'Kenya', region: 'Africa', density: 0.94, defaultProcess: 'washed', bias: { sweetness: 62, acidity: 94, clarity: 90, body: 64 }, notes: 'Double-washed SL28/SL34; intense phosphoric blackcurrant, grapefruit, and savory sweetness.' },
+      { id: 'rwanda', name: 'Rwanda', region: 'Africa', density: 0.86, defaultProcess: 'washed', bias: { sweetness: 72, acidity: 80, clarity: 82, body: 62 }, notes: 'Red Bourbon profiles with silky hibiscus, red apple, and cane-sugar finish.' },
+      { id: 'burundi', name: 'Burundi', region: 'Africa', density: 0.87, defaultProcess: 'washed', bias: { sweetness: 74, acidity: 82, clarity: 80, body: 65 }, notes: 'Vibrant blood orange, spiced plum, and structured honeyed body.' },
+      { id: 'tanzania', name: 'Tanzania', region: 'Africa', density: 0.85, defaultProcess: 'washed', bias: { sweetness: 68, acidity: 82, clarity: 80, body: 64 }, notes: 'Kilimanjaro & Mbeya lots offering bright citrus, berry, and clean cocoa undertones.' },
+      { id: 'uganda', name: 'Uganda', region: 'Africa', density: 0.82, defaultProcess: 'natural', bias: { sweetness: 76, acidity: 72, clarity: 70, body: 74 }, notes: 'Rwenzori & Mt. Elgon Arabica; rich dried fruit, dark berry, and rounded mouthfeel.' },
+      { id: 'drc', name: 'DR Congo', region: 'Africa', density: 0.84, defaultProcess: 'washed', bias: { sweetness: 74, acidity: 78, clarity: 78, body: 68 }, notes: 'Lake Kivu volcanic soils; sweet tangerine, brown sugar, and balanced floral lift.' },
+      { id: 'malawi', name: 'Malawi', region: 'Africa', density: 0.78, defaultProcess: 'washed', bias: { sweetness: 74, acidity: 72, clarity: 76, body: 64 }, notes: 'Misuku & Nkhotakota estates; crisp orchard fruit, soft florals, and clean tea-like finish.' },
+      { id: 'zambia', name: 'Zambia', region: 'Africa', density: 0.77, defaultProcess: 'washed', bias: { sweetness: 72, acidity: 74, clarity: 76, body: 64 }, notes: 'Bright lemon-verbena, caramel, and delicate herbal clarity.' },
+      { id: 'cameroon', name: 'Cameroon', region: 'Africa', density: 0.72, defaultProcess: 'washed', bias: { sweetness: 72, acidity: 64, clarity: 68, body: 76 }, notes: 'Oku & Boyo highlands; full-bodied cocoa, warm spice, and mellow stone fruit.' },
+      { id: 'cote_divoire', name: "Côte d'Ivoire", region: 'Africa', density: 0.56, defaultProcess: 'natural', bias: { sweetness: 66, acidity: 48, clarity: 54, body: 86 }, notes: 'Low-elevation heavy body with roasted hazelnut and dark bittersweet chocolate.' },
+      { id: 'yemen', name: 'Yemen', region: 'Asia & Oceania', density: 0.88, defaultProcess: 'natural', bias: { sweetness: 82, acidity: 78, clarity: 72, body: 82 }, notes: 'Ancient terraced dry-processed lots; wild dried fig, cardamom, cacao nib, and winey depth.' },
+      { id: 'indonesia', name: 'Indonesia (Sumatra / Java / Bali)', region: 'Asia & Oceania', density: 0.64, defaultProcess: 'wet_hulled', bias: { sweetness: 70, acidity: 52, clarity: 56, body: 90 }, notes: 'Wet-hulled Giling Basah structure; syrupy texture, cedar, dark chocolate, and herbal spice.' },
+      { id: 'india', name: 'India', region: 'Asia & Oceania', density: 0.62, defaultProcess: 'washed', bias: { sweetness: 72, acidity: 54, clarity: 62, body: 84 }, notes: 'Shade-grown Baba Budangiri & Nilgiri lots; toasted spice, malt, and velvety cocoa.' },
+      { id: 'papua_new_guinea', name: 'Papua New Guinea', region: 'Asia & Oceania', density: 0.78, defaultProcess: 'washed', bias: { sweetness: 76, acidity: 72, clarity: 74, body: 72 }, notes: 'Highland Typica & Bourbon lineage; tropical papaya, cane sugar, and earthy sweetness.' },
+      { id: 'vietnam', name: 'Vietnam (Da Lat Arabica)', region: 'Asia & Oceania', density: 0.68, defaultProcess: 'yellow_honey', bias: { sweetness: 74, acidity: 62, clarity: 66, body: 78 }, notes: 'Lam Dong high-altitude Catimor & Bourbon; roasted almond, caramel, and gentle citrus.' },
+      { id: 'china', name: 'China (Yunnan)', region: 'Asia & Oceania', density: 0.74, defaultProcess: 'natural', bias: { sweetness: 78, acidity: 68, clarity: 70, body: 74 }, notes: 'Pu’er & Baoshan lots; brown sugar, plum, black tea, and subtle floral aromatics.' },
+      { id: 'thailand', name: 'Thailand', region: 'Asia & Oceania', density: 0.72, defaultProcess: 'washed', bias: { sweetness: 74, acidity: 68, clarity: 72, body: 70 }, notes: 'Chiang Mai & Chiang Rai highlands; sweet caramel, red berry, and balanced nuttiness.' },
+      { id: 'myanmar', name: 'Myanmar', region: 'Asia & Oceania', density: 0.75, defaultProcess: 'natural', bias: { sweetness: 78, acidity: 70, clarity: 72, body: 72 }, notes: 'Shan State specialty lots; sweet tropical fruit, floral honey, and clean cacao finish.' },
+      { id: 'timor_leste', name: 'Timor-Leste', region: 'Asia & Oceania', density: 0.74, defaultProcess: 'washed', bias: { sweetness: 74, acidity: 66, clarity: 70, body: 76 }, notes: 'Organic Hibrido de Timor heritage; creamy body, dark sugar, and mild citrus lift.' },
+      { id: 'philippines', name: 'Philippines', region: 'Asia & Oceania', density: 0.70, defaultProcess: 'natural', bias: { sweetness: 76, acidity: 64, clarity: 66, body: 76 }, notes: 'Benguet & Bukidnon highlands; jackfruit, muscovado sugar, and cacao.' },
+      { id: 'hawaii', name: 'Hawaii (Kona / Kaʻū)', region: 'Asia & Oceania', density: 0.74, defaultProcess: 'washed', bias: { sweetness: 80, acidity: 68, clarity: 78, body: 72 }, notes: 'Volcanic coastal slopes; silky milk chocolate, macadamia, and delicate floral sweetness.' },
+      { id: 'colombia', name: 'Colombia', region: 'Americas', density: 0.88, defaultProcess: 'washed', bias: { sweetness: 78, acidity: 82, clarity: 80, body: 72 }, notes: 'Huila, Nariño & Tolima; juicy panela sweetness, red fruit, and vibrant citric structure.' },
+      { id: 'brazil', name: 'Brazil', region: 'Americas', density: 0.62, defaultProcess: 'pulped_natural', bias: { sweetness: 82, acidity: 54, clarity: 64, body: 84 }, notes: 'Cerrado & Mogiana low-acid profiles; roasted hazelnut, nougat, and creamy chocolate body.' },
+      { id: 'guatemala', name: 'Guatemala', region: 'Americas', density: 0.87, defaultProcess: 'washed', bias: { sweetness: 76, acidity: 80, clarity: 82, body: 72 }, notes: 'Antigua & Huehuetenango volcanic terroir; crisp green apple, toffee, and floral cocoa.' },
+      { id: 'costa_rica', name: 'Costa Rica', region: 'Americas', density: 0.86, defaultProcess: 'red_honey', bias: { sweetness: 82, acidity: 78, clarity: 78, body: 72 }, notes: 'Tarrazú & West Valley micro-mills; clean honeyed stone fruit, orange blossom, and crisp finish.' },
+      { id: 'panama', name: 'Panama', region: 'Americas', density: 0.93, defaultProcess: 'washed', bias: { sweetness: 76, acidity: 90, clarity: 94, body: 60 }, notes: 'Boquete & Volcán high-elevation lots; ultra-transparent jasmine, bergamot, and white peach.' },
+      { id: 'honduras', name: 'Honduras', region: 'Americas', density: 0.82, defaultProcess: 'washed', bias: { sweetness: 78, acidity: 74, clarity: 76, body: 70 }, notes: 'Santa Bárbara & Marcala; sweet caramel, mandarin, and balanced tropical fruit.' },
+      { id: 'el_salvador', name: 'El Salvador', region: 'Americas', density: 0.83, defaultProcess: 'red_honey', bias: { sweetness: 82, acidity: 74, clarity: 76, body: 74 }, notes: 'Santa Ana & Apaneca Pacamara/Bourbon; creamy marzipan, peach, and soft citric sparkle.' },
+      { id: 'nicaragua', name: 'Nicaragua', region: 'Americas', density: 0.76, defaultProcess: 'washed', bias: { sweetness: 76, acidity: 68, clarity: 74, body: 72 }, notes: 'Jinotega & Nueva Segovia; balanced almond, pear, and clean milk-chocolate finish.' },
+      { id: 'peru', name: 'Peru', region: 'Americas', density: 0.84, defaultProcess: 'washed', bias: { sweetness: 76, acidity: 76, clarity: 80, body: 68 }, notes: 'Cajamarca & Cusco high-altitude organic lots; crisp red apple, nougat, and floral clarity.' },
+      { id: 'mexico', name: 'Mexico', region: 'Americas', density: 0.78, defaultProcess: 'washed', bias: { sweetness: 76, acidity: 72, clarity: 76, body: 68 }, notes: 'Chiapas & Oaxaca; delicate cinnamon-sugar sweetness, toasted pecan, and bright citrus.' },
+      { id: 'ecuador', name: 'Ecuador', region: 'Americas', density: 0.90, defaultProcess: 'washed', bias: { sweetness: 78, acidity: 86, clarity: 88, body: 66 }, notes: 'Loja & Pichincha cloud forests; intense floral aromatics, blood orange, and cane sweetness.' },
+      { id: 'bolivia', name: 'Bolivia', region: 'Americas', density: 0.89, defaultProcess: 'washed', bias: { sweetness: 80, acidity: 82, clarity: 86, body: 66 }, notes: 'Caranavi high-altitude lots; refined mandarin, honey, and clean floral transparency.' },
+      { id: 'dominican_republic', name: 'Dominican Republic', region: 'Americas', density: 0.72, defaultProcess: 'washed', bias: { sweetness: 76, acidity: 64, clarity: 70, body: 76 }, notes: 'Jarabacoa & Barahona; smooth cocoa, caramel, and mellow citrus acidity.' },
+      { id: 'jamaica', name: 'Jamaica (Blue Mountain)', region: 'Americas', density: 0.76, defaultProcess: 'washed', bias: { sweetness: 78, acidity: 66, clarity: 82, body: 70 }, notes: 'Classic Blue Mountain Typica; ultra-clean, mild, sweet herbal and creamy nut profile.' },
+      { id: 'cuba', name: 'Cuba', region: 'Americas', density: 0.68, defaultProcess: 'washed', bias: { sweetness: 74, acidity: 56, clarity: 66, body: 82 }, notes: 'Sierra Maestra; low-acid, full-bodied dark cocoa and sweet tobacco warmth.' }
+    ];
+
+    const VARIETIES = [
+      { id: 'heirloom', name: 'Ethiopian Heirloom / Landrace', densityMod: 0.03, sweetnessMod: 2, clarityMod: 6 },
+      { id: 'gesha', name: 'Gesha / Geisha', densityMod: 0.04, sweetnessMod: 4, clarityMod: 10 },
+      { id: 'sl28', name: 'SL28', densityMod: 0.04, sweetnessMod: 4, clarityMod: 7 },
+      { id: 'sl34', name: 'SL34', densityMod: 0.03, sweetnessMod: 5, clarityMod: 5 },
+      { id: 'pink_bourbon', name: 'Pink Bourbon', densityMod: 0.03, sweetnessMod: 6, clarityMod: 7 },
+      { id: 'bourbon', name: 'Red / Yellow Bourbon', densityMod: 0.01, sweetnessMod: 7, clarityMod: 2 },
+      { id: 'typica', name: 'Typica', densityMod: 0.01, sweetnessMod: 4, clarityMod: 6 },
+      { id: 'caturra', name: 'Caturra', densityMod: 0.0, sweetnessMod: 5, clarityMod: 3 },
+      { id: 'catuai', name: 'Catuai', densityMod: -0.01, sweetnessMod: 5, clarityMod: 2 },
+      { id: 'pacamara', name: 'Pacamara', densityMod: 0.01, sweetnessMod: 7, clarityMod: 3 },
+      { id: 'maragogipe', name: 'Maragogipe', densityMod: -0.01, sweetnessMod: 6, clarityMod: 3 },
+      { id: 'castillo', name: 'Castillo', densityMod: 0.0, sweetnessMod: 4, clarityMod: 2 },
+      { id: 'colombia_var', name: 'Variedad Colombia', densityMod: 0.0, sweetnessMod: 4, clarityMod: 2 },
+      { id: 'mundo_novo', name: 'Mundo Novo', densityMod: -0.02, sweetnessMod: 6, clarityMod: 0 },
+      { id: 'catimor', name: 'Catimor / Sarchimor', densityMod: -0.02, sweetnessMod: 3, clarityMod: -1 },
+      { id: 'ruiru11', name: 'Ruiru 11 / Batian', densityMod: 0.01, sweetnessMod: 3, clarityMod: 4 },
+      { id: 'custom', name: 'Custom / Other Cultivar', densityMod: 0.0, sweetnessMod: 4, clarityMod: 4 }
+    ];
+
+    const PROCESSES = [
+      { id: 'washed', name: 'Washed', clickOffset: 0, tempOffset: 0, idealRatio: 16.5, shift: { sweetness: 0, acidity: 8, clarity: 12, body: -4 } },
+      { id: 'natural', name: 'Natural', clickOffset: 2, tempOffset: -2, idealRatio: 15.6, shift: { sweetness: 14, acidity: -3, clarity: -8, body: 12 } },
+      { id: 'pulped_natural', name: 'Pulped Natural', clickOffset: 1, tempOffset: -1, idealRatio: 16.0, shift: { sweetness: 9, acidity: 2, clarity: 3, body: 7 } },
+      { id: 'white_honey', name: 'White Honey', clickOffset: 0, tempOffset: 0, idealRatio: 16.3, shift: { sweetness: 5, acidity: 6, clarity: 9, body: 1 } },
+      { id: 'yellow_honey', name: 'Yellow Honey', clickOffset: 1, tempOffset: -1, idealRatio: 16.1, shift: { sweetness: 8, acidity: 4, clarity: 5, body: 5 } },
+      { id: 'red_honey', name: 'Red Honey', clickOffset: 1, tempOffset: -1, idealRatio: 15.8, shift: { sweetness: 12, acidity: 1, clarity: 0, body: 9 } },
+      { id: 'black_honey', name: 'Black Honey', clickOffset: 2, tempOffset: -2, idealRatio: 15.5, shift: { sweetness: 15, acidity: -1, clarity: -4, body: 13 } },
+      { id: 'anaerobic_natural', name: 'Anaerobic Natural', clickOffset: 3, tempOffset: -3, idealRatio: 15.3, shift: { sweetness: 15, acidity: 4, clarity: -6, body: 14 } },
+      { id: 'anaerobic_washed', name: 'Anaerobic Washed', clickOffset: 2, tempOffset: -2, idealRatio: 15.8, shift: { sweetness: 11, acidity: 7, clarity: 3, body: 6 } },
+      { id: 'carbonic_maceration', name: 'Carbonic Maceration', clickOffset: 2, tempOffset: -3, idealRatio: 15.5, shift: { sweetness: 14, acidity: 6, clarity: -2, body: 10 } },
+      { id: 'thermal_shock', name: 'Thermal Shock', clickOffset: 3, tempOffset: -4, idealRatio: 15.4, shift: { sweetness: 15, acidity: 5, clarity: -3, body: 11 } },
+      { id: 'yeast_coferment', name: 'Yeast / Co-Ferment', clickOffset: 3, tempOffset: -4, idealRatio: 15.4, shift: { sweetness: 16, acidity: 5, clarity: -4, body: 12 } },
+      { id: 'wet_hulled', name: 'Wet-Hulled', clickOffset: 2, tempOffset: -3, idealRatio: 15.2, shift: { sweetness: 6, acidity: -10, clarity: -10, body: 18 } },
+      { id: 'monsooned', name: 'Monsooned', clickOffset: 3, tempOffset: -4, idealRatio: 14.8, shift: { sweetness: 8, acidity: -16, clarity: -12, body: 20 } },
+      { id: 'swiss_water_decaf', name: 'Swiss Water Decaf', clickOffset: 3, tempOffset: -3, idealRatio: 15.0, shift: { sweetness: 8, acidity: -6, clarity: -5, body: 8 } },
+      { id: 'mountain_water_decaf', name: 'Mountain Water Decaf', clickOffset: 3, tempOffset: -3, idealRatio: 15.1, shift: { sweetness: 9, acidity: -5, clarity: -4, body: 8 } },
+      { id: 'ea_sugarcane_decaf', name: 'Sugarcane (EA) Decaf', clickOffset: 2, tempOffset: -2, idealRatio: 15.4, shift: { sweetness: 13, acidity: -2, clarity: -1, body: 7 } },
+      { id: 'co2_decaf', name: 'CO2 Decaf', clickOffset: 2, tempOffset: -2, idealRatio: 15.5, shift: { sweetness: 7, acidity: -3, clarity: 0, body: 6 } }
+    ];
+
+    const ROAST_LEVELS = [
+      { id: 'light', name: 'Light', subtitle: 'Nordic / High-Density', clickOffset: -1, baseTemp: 96, idealRatio: 16.8, liquidColor: '#C57E2C', liquidDark: '#8A4F12', shift: { sweetness: -2, acidity: 14, clarity: 14, body: -10 } },
+      { id: 'light_medium', name: 'Light-Medium', subtitle: 'Modern Specialty', clickOffset: 0, baseTemp: 94, idealRatio: 16.2, liquidColor: '#A45A1E', liquidDark: '#6B340B', shift: { sweetness: 6, acidity: 6, clarity: 6, body: 2 } },
+      { id: 'medium', name: 'Medium', subtitle: 'Balanced Sweetness', clickOffset: 1, baseTemp: 91, idealRatio: 15.6, liquidColor: '#7C3F16', liquidDark: '#4D2309', shift: { sweetness: 12, acidity: -4, clarity: -2, body: 10 } },
+      { id: 'medium_dark', name: 'Medium-Dark', subtitle: 'Full-Bodied', clickOffset: 2, baseTemp: 88, idealRatio: 15.0, liquidColor: '#562910', liquidDark: '#331607', shift: { sweetness: 8, acidity: -14, clarity: -10, body: 16 } },
+      { id: 'dark', name: 'Dark', subtitle: 'Specialty Dark', clickOffset: 3, baseTemp: 85, idealRatio: 14.5, liquidColor: '#3B1B0C', liquidDark: '#1F0D05', shift: { sweetness: 2, acidity: -22, clarity: -18, body: 20 } }
+    ];
+
+    const SENSORY_TARGETS = [
+      { id: 'sweet_spot', name: 'Sweet Spot', tagline: 'Balanced extraction & integrated sweetness', clickOffset: 0, tempOffset: 0, targetEY: 20.0, targetTDS: 1.30, flavorBiasDefault: 0, shift: { sweetness: 6, acidity: 4, clarity: 6, body: 4 } },
+      { id: 'sweetness_body', name: 'Sweetness & Body', tagline: 'Syrupy texture & rounded stone-fruit depth', clickOffset: 0, tempOffset: -1, targetEY: 20.3, targetTDS: 1.52, flavorBiasDefault: 65, shift: { sweetness: 18, acidity: -8, clarity: -4, body: 16 } },
+      { id: 'crisp_acidity', name: 'Crisp Acidity', tagline: 'Bright malic/citric snap & vibrant lift', clickOffset: 1, tempOffset: -1, targetEY: 17.6, targetTDS: 1.24, flavorBiasDefault: -65, shift: { sweetness: -2, acidity: 18, clarity: 10, body: -8 } },
+      { id: 'clarity_separation', name: 'Clarity & Separation', tagline: 'Tea-like transparency & floral separation', clickOffset: 1, tempOffset: 0, targetEY: 19.8, targetTDS: 1.12, flavorBiasDefault: -25, shift: { sweetness: 4, acidity: 10, clarity: 22, body: -16 } }
+    ];
+
+    const BUILTIN_BREW_METHODS = [
+      {
+        id: 'kasuya_46',
+        name: 'Tetsu Kasuya 4:6 Method',
+        author: 'Tetsu Kasuya',
+        clickOffset: 3,
+        tempOffset: -1,
+        defaultAgitation: 42,
+        baseDrawdownSec: 210,
+        summary: 'Coarse grind; first 40% water steers Acidity vs. Sweetness, remaining 60% sets Strength.',
+        buildPours: (totalWater, dose, flavorBias, ratio) => {
+          const phase40 = Math.round(totalWater * 0.4);
+          const phase60 = totalWater - phase40;
+          const p1Share = Math.min(0.68, Math.max(0.32, 0.5 - (flavorBias / 100) * 0.18));
+          const p1 = Math.round(phase40 * p1Share);
+          const p2 = phase40 - p1;
+          if (ratio <= 15.3) {
+            const s1 = Math.round(phase60 / 3);
+            const s2 = Math.round(phase60 / 3);
+            const s3 = phase60 - s1 - s2;
+            return [
+              { time: '0:00', label: 'Pour 1 (Acidity)', add: p1, cum: p1, action: 'Gentle spiral pour; wait 45s to drain' },
+              { time: '0:45', label: 'Pour 2 (Sweetness)', add: p2, cum: phase40, action: 'Complete 40% flavor balance phase' },
+              { time: '1:30', label: 'Pour 3 (Strength 1/3)', add: s1, cum: phase40 + s1, action: 'Center-out pour for concentration' },
+              { time: '2:15', label: 'Pour 4 (Strength 2/3)', add: s2, cum: phase40 + s1 + s2, action: 'Maintain steady slurry temperature' },
+              { time: '2:50', label: 'Pour 5 (Strength 3/3)', add: s3, cum: totalWater, action: 'Final pulse; allow full drawdown' }
+            ];
+          } else if (ratio >= 17.0) {
+            return [
+              { time: '0:00', label: 'Pour 1 (Acidity)', add: p1, cum: p1, action: 'Gentle spiral pour; wait 45s' },
+              { time: '0:45', label: 'Pour 2 (Sweetness)', add: p2, cum: phase40, action: 'Complete 40% flavor phase' },
+              { time: '1:30', label: 'Pour 3 (Single 60%)', add: phase60, cum: totalWater, action: 'Single continuous pour for lighter body' }
+            ];
+          }
+          const s1 = Math.round(phase60 * 0.5);
+          const s2 = phase60 - s1;
+          return [
+            { time: '0:00', label: 'Pour 1 (Acidity)', add: p1, cum: p1, action: 'Gentle spiral pour; wait 45s' },
+            { time: '0:45', label: 'Pour 2 (Sweetness)', add: p2, cum: phase40, action: 'Complete 40% flavor balance phase' },
+            { time: '1:30', label: 'Pour 3 (Strength 1/2)', add: s1, cum: phase40 + s1, action: 'Controlled spiral pour' },
+            { time: '2:15', label: 'Pour 4 (Strength 2/2)', add: s2, cum: totalWater, action: 'Final pulse; drain by ~3:30' }
+          ];
+        }
+      },
+      {
+        id: 'hoffmann_ultimate',
+        name: 'James Hoffmann Ultimate V60',
+        author: 'James Hoffmann',
+        clickOffset: -1,
+        tempOffset: 1,
+        defaultAgitation: 68,
+        baseDrawdownSec: 185,
+        summary: '2x bloom + swirl, 60% brisk first main pour, 40% gentle second pour, spoon stir + Rao spin.',
+        buildPours: (totalWater, dose) => {
+          const bloom = Math.min(totalWater, Math.round(dose * 2));
+          const p1Target = Math.max(bloom, Math.round(totalWater * 0.6));
+          const p1Add = Math.max(0, p1Target - bloom);
+          const p2Add = Math.max(0, totalWater - p1Target);
+          return [
+            { time: '0:00', label: 'Bloom (2x)', add: bloom, cum: bloom, action: 'Pour 2x coffee weight; swirl V60 until saturated' },
+            { time: '0:45', label: 'Main Pour 1 (60%)', add: p1Add, cum: p1Target, action: 'Brisk circular pour over 30s to keep slurry hot' },
+            { time: '1:15', label: 'Main Pour 2 (100%)', add: p2Add, cum: totalWater, action: 'Gentler pour over 30s keeping cone filled' },
+            { time: '1:45', label: 'Stir & Spin', add: 0, cum: totalWater, action: '1x CW + 1x CCW spoon stir; gentle swirl to flatten bed' }
+          ];
+        }
+      },
+      {
+        id: 'scott_rao',
+        name: 'Scott Rao V60 Method',
+        author: 'Scott Rao',
+        clickOffset: 0,
+        tempOffset: 1,
+        defaultAgitation: 76,
+        baseDrawdownSec: 175,
+        summary: '3x bloom with vigorous swirl, single continuous main pour, and final Rao spin.',
+        buildPours: (totalWater, dose) => {
+          const bloom = Math.min(totalWater, Math.round(dose * 3));
+          const main = Math.max(0, totalWater - bloom);
+          return [
+            { time: '0:00', label: '3x Bloom + Swirl', add: bloom, cum: bloom, action: 'Pour 3x dose rapidly; swirl vigorously to eliminate dry pockets' },
+            { time: '0:45', label: 'Single Main Pour', add: main, cum: totalWater, action: 'Steady spiral pour (center-out-center) finishing by ~1:45' },
+            { time: '1:45', label: 'Final Rao Spin', add: 0, cum: totalWater, action: 'Gentle horizontal swirl to knock fines off walls & level bed' }
+          ];
+        }
+      },
+      {
+        id: 'lance_121',
+        name: 'Lance Hedrick 1-2-1 Method',
+        author: 'Lance Hedrick',
+        clickOffset: 1,
+        tempOffset: 1,
+        defaultAgitation: 62,
+        baseDrawdownSec: 215,
+        summary: '3x bloom + vigorous swirl + 2-minute rest, followed by 1 single steady spiral pour.',
+        buildPours: (totalWater, dose) => {
+          const bloom = Math.min(totalWater, Math.round(dose * 3));
+          const main = Math.max(0, totalWater - bloom);
+          return [
+            { time: '0:00', label: '3x Bloom + Swirl', add: bloom, cum: bloom, action: 'Saturate with 3x water; swirl aggressively; rest full 2:00' },
+            { time: '2:00', label: 'Single Main Pour', add: main, cum: totalWater, action: 'Pour at ~6–8 g/s in tight spirals to total weight' },
+            { time: '2:35', label: 'Gentle Bed Swirl', add: 0, cum: totalWater, action: 'One light swirl to flatten bed without migrating fines' }
+          ];
+        }
+      },
+      {
+        id: 'lance_ultimate',
+        name: 'Lance Hedrick Two-Pour',
+        author: 'Lance Hedrick',
+        clickOffset: 0,
+        tempOffset: 0,
+        defaultAgitation: 65,
+        baseDrawdownSec: 170,
+        summary: '3x bloom + swirl, followed by a structured 2-pour agitation ramp.',
+        buildPours: (totalWater, dose) => {
+          const bloom = Math.min(totalWater, Math.round(dose * 3));
+          const rem = Math.max(0, totalWater - bloom);
+          const p1 = Math.round(rem * 0.5);
+          const p2 = rem - p1;
+          return [
+            { time: '0:00', label: '3x Bloom + Swirl', add: bloom, cum: bloom, action: 'Pour 3x water; swirl well and rest 45s' },
+            { time: '0:45', label: 'Agitation Pour 1', add: p1, cum: bloom + p1, action: 'Higher pour height (~8 g/s) to suspend grounds' },
+            { time: '1:25', label: 'Low-Agitation Pour 2', add: p2, cum: totalWater, action: 'Lower spout close to slurry; concentric circles + light swirl' }
+          ];
+        }
+      },
+      {
+        id: 'matt_perger',
+        name: 'Matt Perger V60 Method',
+        author: 'Matt Perger',
+        clickOffset: -2,
+        tempOffset: 1,
+        defaultAgitation: 82,
+        baseDrawdownSec: 155,
+        summary: 'Fine grind, 4x bloom with vigorous spoon stir, two pulsed pours, fast drawdown.',
+        buildPours: (totalWater, dose) => {
+          const bloom = Math.min(totalWater, Math.round(dose * 4));
+          const rem = Math.max(0, totalWater - bloom);
+          const p1 = Math.round(rem * 0.55);
+          const p2 = rem - p1;
+          return [
+            { time: '0:00', label: '4x Bloom + Stir', add: bloom, cum: bloom, action: 'Pour 4x dose; stir vigorously N-S-E-W with spoon' },
+            { time: '0:30', label: 'Pulse Pour 1', add: p1, cum: bloom + p1, action: 'Fast circular pour to suspend bed; drain halfway' },
+            { time: '1:05', label: 'Pulse Pour 2', add: p2, cum: totalWater, action: 'Pour remaining water, washing high grounds off walls' }
+          ];
+        }
+      },
+      {
+        id: 'hario_standard',
+        name: 'Hario Standard Recipe',
+        author: 'Hario Official',
+        clickOffset: 0,
+        tempOffset: -1,
+        defaultAgitation: 48,
+        baseDrawdownSec: 175,
+        summary: 'Classic 3x bloom for 30s followed by 3 equal concentric spiral pours.',
+        buildPours: (totalWater, dose) => {
+          const bloom = Math.min(totalWater, Math.round(dose * 3));
+          const rem = Math.max(0, totalWater - bloom);
+          const p = Math.round(rem / 3);
+          const pLast = Math.max(0, rem - p * 2);
+          return [
+            { time: '0:00', label: '3x Bloom', add: bloom, cum: bloom, action: 'Pour from center outward; wait 30s for degassing' },
+            { time: '0:30', label: 'Spiral Pour 1', add: p, cum: bloom + p, action: 'Smooth spiral from center without touching walls' },
+            { time: '1:05', label: 'Spiral Pour 2', add: p, cum: bloom + p * 2, action: 'Maintain consistent water height in cone' },
+            { time: '1:40', label: 'Spiral Pour 3', add: pLast, cum: totalWater, action: 'Finish central spiral; allow clean drawdown' }
+          ];
+        }
+      },
+      {
+        id: 'osmotic_flow',
+        name: 'Osmotic Flow',
+        author: 'Kissaten Technique',
+        clickOffset: 1,
+        tempOffset: -2,
+        defaultAgitation: 18,
+        baseDrawdownSec: 195,
+        summary: '2x center-only dome bloom, ultra-slow central coin-sized pour.',
+        buildPours: (totalWater, dose) => {
+          const bloom = Math.min(totalWater, Math.round(dose * 2));
+          const rem = Math.max(0, totalWater - bloom);
+          const p1 = Math.round(rem * 0.5);
+          const p2 = rem - p1;
+          return [
+            { time: '0:00', label: 'Center Dome Bloom', add: bloom, cum: bloom, action: 'Drip slowly into dead center only; expand dome 40s' },
+            { time: '0:40', label: 'Coin-Sized Pour 1', add: p1, cum: bloom + p1, action: 'Pour thin stream in 2 cm center circle; preserve crust' },
+            { time: '1:40', label: 'Center Finish', add: p2, cum: totalWater, action: 'Keep water cap shallow until target weight; zero swirl' }
+          ];
+        }
+      },
+      {
+        id: 'april_method',
+        name: 'April Coffee Method',
+        author: 'Patrik Rolf',
+        clickOffset: 2,
+        tempOffset: -1,
+        defaultAgitation: 54,
+        baseDrawdownSec: 165,
+        summary: 'Coarse grind, 6 equal circle+center pours every 30s with zero swirling.',
+        buildPours: (totalWater) => {
+          const step = Math.round(totalWater / 6);
+          const last = Math.max(0, totalWater - step * 5);
+          return [
+            { time: '0:00', label: 'Pour 1 (Circle+Center)', add: step, cum: step, action: '50% circle + 50% center pour in 10s' },
+            { time: '0:30', label: 'Pour 2 (Circle+Center)', add: step, cum: step * 2, action: 'Repeat lively 10s pulse; no swirl' },
+            { time: '1:00', label: 'Pour 3 (Circle+Center)', add: step, cum: step * 3, action: 'Maintain rhythmic 30s intervals' },
+            { time: '1:30', label: 'Pour 4 (Circle+Center)', add: step, cum: step * 4, action: 'Keep slurry shallow for fresh-water exchange' },
+            { time: '2:00', label: 'Pour 5 (Circle+Center)', add: step, cum: step * 5, action: 'Consistent flow rate (~10 g/s)' },
+            { time: '2:30', label: 'Pour 6 (Final Pulse)', add: last, cum: totalWater, action: 'Final pulse; fast drawdown by ~2:50' }
+          ];
+        }
+      },
+      {
+        id: 'tales_single_pour',
+        name: 'Tales Single Pour',
+        author: 'Vincent Wang',
+        clickOffset: -2,
+        tempOffset: 0,
+        defaultAgitation: 92,
+        baseDrawdownSec: 135,
+        summary: 'Deep dry crater, single continuous pour + vigorous chopstick vortex stir.',
+        buildPours: (totalWater) => [
+          { time: '0:00', label: 'Dry Crater Prep', add: 0, cum: 0, action: 'Make deep center crater in dry grounds to filter tip' },
+          { time: '0:00', label: 'Single Pour', add: totalWater, cum: totalWater, action: 'Continuous center-to-wall pour finishing by 0:50' },
+          { time: '0:50', label: 'Vortex Stir', add: 0, cum: totalWater, action: 'Stir slurry 8–10 rotations with chopstick/spoon' },
+          { time: '1:10', label: 'Vortex Drawdown', add: 0, cum: totalWater, action: 'Centrifugal force pins fines to walls; drains ~2:15' }
+        ]
+      }
+    ];
+
+    const RETENTION_FACTOR = 2.0;
+    const STORAGE_KEY_RECIPES = 'the_coffee_lab_saved_recipes_v1';
+    const STORAGE_KEY_NOTES = 'the_coffee_lab_notes_v1';
+
+    function parseTimestampToSec(ts) {
+      if (!ts || typeof ts !== 'string') return 0;
+      const parts = ts.trim().split(':');
+      if (parts.length !== 2) return 0;
+      const mins = parseInt(parts[0], 10) || 0;
+      const secs = parseInt(parts[1], 10) || 0;
+      return mins * 60 + secs;
+    }
+
+    function playChimeTone(freq = 880, duration = 0.22, type = 'sine') {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration + 0.02);
+      } catch (_) {}
+    }
+
+    // Terracotta Stepper Arrow Buttons with Black Arrows Inside
+    const TerracottaStepper = ({ onIncrement, onDecrement, label }) => (
+      <div className="flex flex-col gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          aria-label={`Increase ${label}`}
+          onClick={onIncrement}
+          className="w-6 h-5 rounded bg-[#C86D44] hover:bg-[#D47A52] active:scale-95 flex items-center justify-center transition-all shadow-xs"
+        >
+          <svg viewBox="0 0 12 12" className="w-3 h-3 text-black fill-current">
+            <path d="M6 3L10 8H2L6 3Z" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          aria-label={`Decrease ${label}`}
+          onClick={onDecrement}
+          className="w-6 h-5 rounded bg-[#C86D44] hover:bg-[#D47A52] active:scale-95 flex items-center justify-center transition-all shadow-xs"
+        >
+          <svg viewBox="0 0 12 12" className="w-3 h-3 text-black fill-current">
+            <path d="M6 9L2 4H10L6 9Z" />
+          </svg>
+        </button>
+      </div>
+    );
+
+    function App() {
+      const [showSplash, setShowSplash] = useState(true);
+      const [step, setStep] = useState(1);
+      const [paperType, setPaperType] = useState('untabbed');
+      const [composition, setComposition] = useState('single');
+
+      // Screen 1 Selections (Required before unlocking Screen 2 & 3)
+      const [countryAId, setCountryAId] = useState('');
+      const [varietyAId, setVarietyAId] = useState('');
+      const [customVarietyA, setCustomVarietyA] = useState('');
+      const [processAId, setProcessAId] = useState('');
+
+      const [countryBId, setCountryBId] = useState('');
+      const [varietyBId, setVarietyBId] = useState('');
+      const [customVarietyB, setCustomVarietyB] = useState('');
+      const [processBId, setProcessBId] = useState('');
+      const [blendSplitA, setBlendSplitA] = useState(50);
+
+      const [roastId, setRoastId] = useState('');
+      const [targetId, setTargetId] = useState('');
+
+      // Screen 2 Controls
+      const [brewMethodId, setBrewMethodId] = useState('hoffmann_ultimate');
+      const [methodTab, setMethodTab] = useState('standard');
+      const [calcMode, setCalcMode] = useState('dose');
+      const [ratio, setRatio] = useState(16.5);
+      const [doseInput, setDoseInput] = useState('18');
+      const [waterInput, setWaterInput] = useState('297');
+      const [yieldInput, setYieldInput] = useState('261');
+
+      const [clickOverride, setClickOverride] = useState(null);
+      const [tempOverride, setTempOverride] = useState(null);
+      const [agitationOverride, setAgitationOverride] = useState(null);
+      const [drawdownOverride, setDrawdownOverride] = useState(null);
+      const [flavorSteering, setFlavorSteering] = useState(0);
+
+      const cupRef = useRef(null);
+      const chartRef = useRef(null);
+      const fileInputRef = useRef(null);
+      const [draggingCupMode, setDraggingCupMode] = useState(null);
+      const [draggingChart, setDraggingChart] = useState(false);
+
+      // Saved Recipes (localStorage)
+      const [savedRecipes, setSavedRecipes] = useState(() => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_RECIPES);
+          return raw ? JSON.parse(raw) : [];
+        } catch {
+          return [];
+        }
+      });
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY_RECIPES, JSON.stringify(savedRecipes));
+        } catch {}
+      }, [savedRecipes]);
+
+      const [recipeModalOpen, setRecipeModalOpen] = useState(false);
+      const [editingRecipeId, setEditingRecipeId] = useState(null);
+      const [recipeFormName, setRecipeFormName] = useState('');
+      const [recipeFormAuthor, setRecipeFormAuthor] = useState('Personal');
+      const [recipeFormNotes, setRecipeFormNotes] = useState('');
+      const [recipeFormClicks, setRecipeFormClicks] = useState(25);
+      const [recipeFormTemp, setRecipeFormTemp] = useState(94);
+      const [recipeFormRatio, setRecipeFormRatio] = useState(16.2);
+      const [recipeFormAgitation, setRecipeFormAgitation] = useState(60);
+      const [recipeFormDrawdown, setRecipeFormDrawdown] = useState(180);
+      const [recipeFormSteps, setRecipeFormSteps] = useState([
+        { time: '0:00', label: 'Bloom', pct: 20, action: 'Pour bloom water and swirl gently' },
+        { time: '0:45', label: 'Main Pour 1', pct: 40, action: 'Steady spiral pour from center outward' },
+        { time: '1:30', label: 'Main Pour 2', pct: 40, action: 'Complete pour and swirl once to level bed' }
+      ]);
+      const [statusBanner, setStatusBanner] = useState(null);
+
+      // Lab Notes Drawer
+      const [drawerOpen, setDrawerOpen] = useState(false);
+      const [customNotes, setCustomNotes] = useState(() => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_NOTES);
+          if (raw) return JSON.parse(raw);
+        } catch {}
+        return [
+          {
+            id: 'gagne_1',
+            source: 'Jonathan Gagné — Physics of Filter Coffee',
+            rule: 'Higher pouring height increases bed turbulence and EY% by ~0.4% without changing grind size.',
+            clickBias: 0,
+            tempBias: 0
+          },
+          {
+            id: 'rao_1',
+            source: 'Scott Rao — Everything But Espresso',
+            rule: 'A gentle horizontal swirl after the final pour levels the coffee bed and prevents channeling.',
+            clickBias: 0,
+            tempBias: 0
+          }
+        ];
+      });
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(customNotes));
+        } catch {}
+      }, [customNotes]);
+
+      const [newRuleSource, setNewRuleSource] = useState('');
+      const [newRuleText, setNewRuleText] = useState('');
+      const [newRuleClickBias, setNewRuleClickBias] = useState(0);
+      const [newRuleTempBias, setNewRuleTempBias] = useState(0);
+
+      // Brew Timer State (Screen 3)
+      const [timerRunning, setTimerRunning] = useState(false);
+      const [elapsedSec, setElapsedSec] = useState(0);
+      const [soundEnabled, setSoundEnabled] = useState(true);
+      const [wakeLockActive, setWakeLockActive] = useState(false);
+      const lastCueRef = useRef('');
+      const wakeLockRef = useRef(null);
+
+      // Keep Pixel screen awake while the Brew Timer is actively running
+      useEffect(() => {
+        let cancelled = false;
+
+        const requestWakeLock = async () => {
+          if (!('wakeLock' in navigator)) return;
+          try {
+            const sentinel = await navigator.wakeLock.request('screen');
+            if (cancelled) {
+              sentinel.release().catch(() => {});
+              return;
+            }
+            wakeLockRef.current = sentinel;
+            setWakeLockActive(true);
+            sentinel.addEventListener('release', () => {
+              setWakeLockActive(false);
+            });
+          } catch (_) {
+            setWakeLockActive(false);
+          }
+        };
+
+        const releaseWakeLock = async () => {
+          if (wakeLockRef.current) {
+            try {
+              await wakeLockRef.current.release();
+            } catch (_) {}
+            wakeLockRef.current = null;
+          }
+          setWakeLockActive(false);
+        };
+
+        if (timerRunning && step === 3) {
+          requestWakeLock();
+        } else {
+          releaseWakeLock();
+        }
+
+        const handleVisibilityChange = () => {
+          if (document.visibilityState === 'visible' && timerRunning && step === 3) {
+            requestWakeLock();
+          }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+          cancelled = true;
+          document.removeEventListener('visibilitychange', handleVisibilityChange);
+          releaseWakeLock();
+        };
+      }, [timerRunning, step]);
+
+      useEffect(() => {
+        const timer = setTimeout(() => {
+          setShowSplash(false);
+        }, 2000);
+        return () => clearTimeout(timer);
+      }, []);
+
+      useEffect(() => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, [step]);
+
+      const showToast = (msg) => {
+        setStatusBanner(msg);
+        setTimeout(() => setStatusBanner(null), 2800);
+      };
+
+      // Validation Check: Must select all attributes on Origin Screen before unlocking Sensory Lab / Timer
+      const isOriginComplete = useMemo(() => {
+        const hasA = Boolean(countryAId && varietyAId && processAId);
+        const hasB = composition === 'single' ? true : Boolean(countryBId && varietyBId && processBId);
+        return Boolean(hasA && hasB && roastId && targetId);
+      }, [composition, countryAId, varietyAId, processAId, countryBId, varietyBId, processBId, roastId, targetId]);
+
+      // Lookups (safe fallbacks for calculation engine)
+      const selectedCountryA = useMemo(() => ATLAS_COUNTRIES.find((c) => c.id === countryAId) || null, [countryAId]);
+      const selectedCountryB = useMemo(() => ATLAS_COUNTRIES.find((c) => c.id === countryBId) || null, [countryBId]);
+      const countryA = selectedCountryA || ATLAS_COUNTRIES[0];
+      const countryB = selectedCountryB || ATLAS_COUNTRIES[1];
+      const varietyA = useMemo(() => VARIETIES.find((v) => v.id === varietyAId) || VARIETIES[0], [varietyAId]);
+      const varietyB = useMemo(() => VARIETIES.find((v) => v.id === varietyBId) || VARIETIES[0], [varietyBId]);
+      const processA = useMemo(() => PROCESSES.find((p) => p.id === processAId) || PROCESSES[0], [processAId]);
+      const processB = useMemo(() => PROCESSES.find((p) => p.id === processBId) || PROCESSES[0], [processBId]);
+      const activeRoast = useMemo(() => ROAST_LEVELS.find((r) => r.id === roastId) || ROAST_LEVELS[0], [roastId]);
+      const activeTarget = useMemo(() => SENSORY_TARGETS.find((t) => t.id === targetId) || SENSORY_TARGETS[0], [targetId]);
+
+      const allMethods = useMemo(() => {
+        const customMapped = savedRecipes.map((r) => ({
+          id: r.id,
+          isCustom: true,
+          name: r.name,
+          author: r.author || 'Personal',
+          clickOffset: 0,
+          tempOffset: 0,
+          fixedClicks: Math.max(18, Math.min(32, Number(r.clicks) || 25)),
+          fixedTemp: Number(r.temp) || 94,
+          fixedRatio: Number(r.ratio) || 16.0,
+          defaultAgitation: Number(r.agitation) || 60,
+          baseDrawdownSec: Number(r.drawdownSec) || 180,
+          summary: r.notes || 'Custom pour-over protocol.',
+          rawSteps: r.steps || [],
+          buildPours: (totalWater) => {
+            const steps = r.steps && r.steps.length > 0 ? r.steps : [{ time: '0:00', label: 'Single Pour', pct: 100, action: 'Pour total water' }];
+            let running = 0;
+            return steps.map((st, idx) => {
+              const isLast = idx === steps.length - 1;
+              const add = isLast ? Math.max(0, totalWater - running) : Math.round((totalWater * (Number(st.pct) || 0)) / 100);
+              running += add;
+              return { time: st.time || '0:00', label: st.label || `Step ${idx + 1}`, add, cum: running, action: st.action || '' };
+            });
+          }
+        }));
+        return [...BUILTIN_BREW_METHODS, ...customMapped];
+      }, [savedRecipes]);
+
+      const activeMethod = useMemo(() => allMethods.find((m) => m.id === brewMethodId) || BUILTIN_BREW_METHODS[0], [allMethods, brewMethodId]);
+
+      const groupedCountries = useMemo(() => {
+        return ['Africa', 'Asia & Oceania', 'Americas'].map((region) => ({
+          region,
+          items: ATLAS_COUNTRIES.filter((c) => c.region === region)
+        }));
+      }, []);
+
+      const compositeBean = useMemo(() => {
+        const wA = composition === 'single' ? 1 : blendSplitA / 100;
+        const wB = 1 - wA;
+        const density = (countryA.density + varietyA.densityMod) * wA + (countryB.density + varietyB.densityMod) * wB;
+        const clickOffset = processA.clickOffset * wA + processB.clickOffset * wB;
+        const tempOffset = processA.tempOffset * wA + processB.tempOffset * wB;
+        const baseSweetness = (countryA.bias.sweetness + varietyA.sweetnessMod + processA.shift.sweetness) * wA + (countryB.bias.sweetness + varietyB.sweetnessMod + processB.shift.sweetness) * wB;
+        const baseAcidity = (countryA.bias.acidity + processA.shift.acidity) * wA + (countryB.bias.acidity + processB.shift.acidity) * wB;
+        const baseClarity = (countryA.bias.clarity + varietyA.clarityMod + processA.shift.clarity) * wA + (countryB.bias.clarity + varietyB.clarityMod + processB.shift.clarity) * wB;
+        const baseBody = (countryA.bias.body + processA.shift.body) * wA + (countryB.bias.body + processB.shift.body) * wB;
+        const labelA = `${countryA.name} · ${varietyAId === 'custom' && customVarietyA.trim() ? customVarietyA.trim() : varietyA.name} · ${processA.name}`;
+        const labelB = `${countryB.name} · ${varietyBId === 'custom' && customVarietyB.trim() ? customVarietyB.trim() : varietyB.name} · ${processB.name}`;
+        const title = composition === 'single' ? labelA : `${blendSplitA}% ${countryA.name} / ${100 - blendSplitA}% ${countryB.name}`;
+        return {
+          title,
+          density: Math.max(0.4, Math.min(1.0, density)),
+          clickOffset,
+          tempOffset,
+          bias: { sweetness: baseSweetness, acidity: baseAcidity, clarity: baseClarity, body: baseBody }
+        };
+      }, [composition, blendSplitA, countryA, countryB, varietyA, varietyB, varietyAId, varietyBId, customVarietyA, customVarietyB, processA, processB]);
+
+      const brewMath = useMemo(() => {
+        const safeRatio = Math.max(12.0, Math.min(20.0, Number(ratio) || 16.0));
+        let dose = 18;
+        let totalWater = 288;
+        let beverageYield = 252;
+
+        if (calcMode === 'dose') {
+          const parsed = parseFloat(doseInput);
+          dose = Number.isFinite(parsed) && parsed > 0 ? Math.max(5, Math.min(60, parsed)) : 18;
+          totalWater = dose * safeRatio;
+          beverageYield = Math.max(0, totalWater - dose * RETENTION_FACTOR);
+        } else if (calcMode === 'yield') {
+          const parsed = parseFloat(yieldInput);
+          beverageYield = Number.isFinite(parsed) && parsed > 0 ? Math.max(30, Math.min(1000, parsed)) : 250;
+          const effectiveMultiplier = Math.max(9.5, safeRatio - RETENTION_FACTOR);
+          dose = beverageYield / effectiveMultiplier;
+          totalWater = dose * safeRatio;
+        } else if (calcMode === 'water') {
+          const parsed = parseFloat(waterInput);
+          totalWater = Number.isFinite(parsed) && parsed > 0 ? Math.max(50, Math.min(1200, parsed)) : 288;
+          dose = totalWater / safeRatio;
+          beverageYield = Math.max(0, totalWater - dose * RETENTION_FACTOR);
+        }
+
+        return {
+          dose: Number(dose.toFixed(1)),
+          totalWater: Math.round(totalWater),
+          beverageYield: Math.round(beverageYield),
+          retainedWater: Math.round(dose * RETENTION_FACTOR),
+          gramsPerLitre: Number((1000 / safeRatio).toFixed(1)),
+          ratio: safeRatio
+        };
+      }, [calcMode, doseInput, yieldInput, waterInput, ratio]);
+
+      const applyRatioChange = useCallback((newRatioRaw) => {
+        const clamped = Math.max(12.0, Math.min(20.0, Number(newRatioRaw.toFixed(1))));
+        setRatio(clamped);
+      }, []);
+
+      const stepDose = (delta) => {
+        setCalcMode('dose');
+        const next = Math.max(5, Math.min(60, Number((brewMath.dose + delta).toFixed(1))));
+        setDoseInput(String(next));
+      };
+
+      const stepWater = (delta) => {
+        setCalcMode('water');
+        const next = Math.max(50, Math.min(1200, Math.round(brewMath.totalWater + delta)));
+        setWaterInput(String(next));
+      };
+
+      const stepYield = (delta) => {
+        setCalcMode('yield');
+        const next = Math.max(30, Math.min(1000, Math.round(brewMath.beverageYield + delta)));
+        setYieldInput(String(next));
+      };
+
+      const handleSelectMethod = (methodObj) => {
+        setBrewMethodId(methodObj.id);
+        if (methodObj.isCustom) {
+          setRatio(methodObj.fixedRatio);
+          setClickOverride(Math.max(18, Math.min(32, methodObj.fixedClicks)));
+          setTempOverride(methodObj.fixedTemp);
+          setAgitationOverride(methodObj.defaultAgitation);
+          setDrawdownOverride(methodObj.baseDrawdownSec);
+        } else {
+          setClickOverride(null);
+          setTempOverride(null);
+          setAgitationOverride(null);
+          setDrawdownOverride(null);
+        }
+      };
+
+      const handleProceedToStudio = () => {
+        if (!isOriginComplete) {
+          showToast('Please select all Origin attributes first');
+          return;
+        }
+        const solvedDefaultRatio = activeTarget.targetEY / activeTarget.targetTDS + RETENTION_FACTOR;
+        const recRatio = Math.min(19.5, Math.max(12.5, Number(solvedDefaultRatio.toFixed(1))));
+        setRatio(recRatio);
+        setFlavorSteering(activeTarget.flavorBiasDefault);
+        setClickOverride(null);
+        setTempOverride(null);
+        setAgitationOverride(null);
+        setDrawdownOverride(null);
+        const currentDose = Math.max(5, Math.min(60, parseFloat(doseInput) || 18));
+        const w = Math.round(currentDose * recRatio);
+        const y = Math.max(10, Math.round(w - currentDose * RETENTION_FACTOR));
+        setDoseInput(String(currentDose));
+        setWaterInput(String(w));
+        setYieldInput(String(y));
+        setStep(2);
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      };
+
+      const model = useMemo(() => {
+        const pdfClickBias = customNotes.reduce((acc, n) => acc + (Number(n.clickBias) || 0), 0);
+        const pdfTempBias = customNotes.reduce((acc, n) => acc + (Number(n.tempBias) || 0), 0);
+        const paperClickBias = paperType === 'tabbed' ? 1 : 0;
+
+        const densityAdj = compositeBean.density >= 0.85 ? -1 : compositeBean.density <= 0.58 ? 1 : 0;
+        const bedDepthAdj = brewMath.dose >= 26 ? 2 : 0;
+        const flavorClickAdj = flavorSteering <= -50 ? 1 : flavorSteering >= 50 ? -1 : 0;
+        const ratioClickAdj = Math.round((brewMath.ratio - 16.5) * 0.75);
+
+        const rawRecClicks = activeMethod.isCustom
+          ? activeMethod.fixedClicks
+          : 25 +
+            densityAdj +
+            compositeBean.clickOffset +
+            activeRoast.clickOffset +
+            activeTarget.clickOffset +
+            activeMethod.clickOffset +
+            bedDepthAdj +
+            flavorClickAdj +
+            ratioClickAdj +
+            paperClickBias +
+            pdfClickBias;
+
+        const recommendedClicks = Math.max(18, Math.min(32, Math.round(rawRecClicks)));
+        const activeClicks = clickOverride !== null ? Math.max(18, Math.min(32, clickOverride)) : recommendedClicks;
+        const approxMicrons = activeClicks * 30;
+
+        const flavorTempAdj = flavorSteering <= -50 ? 1 : flavorSteering >= 50 ? -1 : 0;
+        const recommendedTemp = activeMethod.isCustom
+          ? activeMethod.fixedTemp
+          : Math.max(82, Math.min(100, Math.round(activeRoast.baseTemp + compositeBean.tempOffset + activeTarget.tempOffset + activeMethod.tempOffset + flavorTempAdj + pdfTempBias)));
+        const activeTemp = tempOverride !== null ? tempOverride : recommendedTemp;
+
+        const recommendedAgitation = activeMethod.defaultAgitation;
+        const activeAgitation = agitationOverride !== null ? agitationOverride : recommendedAgitation;
+
+        const clickTimeDelta = (26 - activeClicks) * 6.5;
+        const doseTimeDelta = (brewMath.dose - 18) * 3.0;
+        const agitationTimeDelta = (activeAgitation - 55) * 0.25;
+        const paperTimeDelta = paperType === 'tabbed' ? 15 : 0;
+        const recommendedDrawdownSec = Math.max(105, Math.min(310, Math.round(activeMethod.baseDrawdownSec + clickTimeDelta + doseTimeDelta + agitationTimeDelta + paperTimeDelta)));
+        const activeDrawdownSec = drawdownOverride !== null ? drawdownOverride : recommendedDrawdownSec;
+
+        const defaultTargetRatio = Number((activeTarget.targetEY / activeTarget.targetTDS + RETENTION_FACTOR).toFixed(1));
+        const ratioEyDelta = (brewMath.ratio - defaultTargetRatio) * 0.78;
+        const clickEyDelta = (recommendedClicks - activeClicks) * 0.46;
+        const tempEyDelta = (activeTemp - recommendedTemp) * 0.26;
+        const agitationEyDelta = (activeAgitation - recommendedAgitation) * 0.022;
+        const drawdownEyDelta = (activeDrawdownSec - recommendedDrawdownSec) * 0.015;
+
+        const estimatedEY = Math.max(14.0, Math.min(26.0, Number((activeTarget.targetEY + ratioEyDelta + clickEyDelta + tempEyDelta + agitationEyDelta + drawdownEyDelta).toFixed(1))));
+
+        const rawTds = brewMath.beverageYield > 0 ? (brewMath.dose * (estimatedEY / 100)) / (brewMath.beverageYield / 100) : activeTarget.targetTDS;
+        const estimatedTDS = Math.max(1.0, Math.min(1.8, Number(rawTds.toFixed(2))));
+
+        let strengthLabel = 'Balanced';
+        if (estimatedTDS < 1.15) strengthLabel = 'Tea-Like';
+        else if (estimatedTDS > 1.45) strengthLabel = 'Syrupy';
+
+        const cupFillPercent = Math.max(24, Math.min(88, Math.round(88 - ((brewMath.ratio - 12.0) / 8.0) * 60)));
+
+        const clamp = (v) => Math.max(15, Math.min(99, Math.round(v)));
+        const ratioSweetShift = (16.2 - brewMath.ratio) * 4.5;
+        const ratioAcidShift = (brewMath.ratio - 16.0) * 4.0;
+        const steeringSweetShift = (flavorSteering / 100) * 14;
+        const steeringAcidShift = (-flavorSteering / 100) * 14;
+        const overExtractPenalty = Math.max(0, (estimatedEY - 21.6) * 11);
+
+        const sensory = {
+          sweetness: clamp(compositeBean.bias.sweetness + activeRoast.shift.sweetness + activeTarget.shift.sweetness + ratioSweetShift + steeringSweetShift - overExtractPenalty * 0.4),
+          acidity: clamp(compositeBean.bias.acidity + activeRoast.shift.acidity + activeTarget.shift.acidity + ratioAcidShift + steeringAcidShift),
+          clarity: clamp(compositeBean.bias.clarity + activeRoast.shift.clarity + activeTarget.shift.clarity + ratioAcidShift * 0.7 - (activeAgitation - 50) * 0.18 - overExtractPenalty * 0.6),
+          body: clamp(compositeBean.bias.body + activeRoast.shift.body + activeTarget.shift.body + ratioSweetShift * 1.15 + steeringSweetShift * 0.7),
+          bitternessRisk: clamp(14 + overExtractPenalty + Math.max(0, (activeAgitation - 75) * 0.4) + (activeRoast.id === 'dark' && activeTemp > 88 ? (activeTemp - 88) * 4 : 0))
+        };
+
+        let zoneLabel = 'SCA Ideal Sweet Spot';
+        let zoneColor = '#10B981';
+        if (estimatedEY < 18.0 && estimatedTDS < 1.15) {
+          zoneLabel = 'Weak & Under-Extracted';
+          zoneColor = '#38BDF8';
+        } else if (estimatedEY < 18.0 && estimatedTDS > 1.45) {
+          zoneLabel = 'Strong & Under-Extracted';
+          zoneColor = '#60A5FA';
+        } else if (estimatedEY < 18.0) {
+          zoneLabel = 'Under-Extracted · Sour';
+          zoneColor = '#38BDF8';
+        } else if (estimatedEY > 22.0 && estimatedTDS > 1.45) {
+          zoneLabel = 'Strong & Over-Extracted';
+          zoneColor = '#F43F5E';
+        } else if (estimatedEY > 22.0 && estimatedTDS < 1.15) {
+          zoneLabel = 'Weak & Over-Extracted';
+          zoneColor = '#FB7185';
+        } else if (estimatedEY > 22.0) {
+          zoneLabel = 'Over-Extracted · Dry';
+          zoneColor = '#F43F5E';
+        } else if (estimatedTDS > 1.45) {
+          zoneLabel = 'Ideal · Strong / Syrupy';
+          zoneColor = '#E59875';
+        } else if (estimatedTDS < 1.15) {
+          zoneLabel = 'Ideal · Tea-Like / Clean';
+          zoneColor = '#A78BFA';
+        }
+
+        const pours = activeMethod.buildPours(brewMath.totalWater, brewMath.dose, flavorSteering, brewMath.ratio);
+        const formatTime = (sec) => {
+          const m = Math.floor(sec / 60);
+          const s = sec % 60;
+          return `${m}:${s < 10 ? '0' : ''}${s}`;
+        };
+
+        return {
+          recommendedClicks,
+          activeClicks,
+          approxMicrons,
+          recommendedTemp,
+          activeTemp,
+          recommendedAgitation,
+          activeAgitation,
+          recommendedDrawdownSec,
+          activeDrawdownSec,
+          formattedDrawdown: formatTime(activeDrawdownSec),
+          estimatedEY,
+          estimatedTDS,
+          strengthLabel,
+          cupFillPercent,
+          sensory,
+          zoneLabel,
+          zoneColor,
+          pours,
+          hasOverrides: clickOverride !== null || tempOverride !== null || agitationOverride !== null || drawdownOverride !== null
+        };
+      }, [compositeBean, activeRoast, activeTarget, activeMethod, brewMath, clickOverride, tempOverride, agitationOverride, drawdownOverride, flavorSteering, customNotes, paperType]);
+
+      const updateCupFromPointer = useCallback((clientX, clientY, mode) => {
+        if (!cupRef.current) return;
+        const rect = cupRef.current.getBoundingClientRect();
+        if (mode === 'level') {
+          const relY = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+          applyRatioChange(12.5 + relY * 7.0);
+        } else if (mode === 'flavor') {
+          const relX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+          setFlavorSteering(Math.max(-100, Math.min(100, Math.round((relX - 0.5) * 200))));
+        }
+      }, [applyRatioChange]);
+
+      const chartPlot = useMemo(() => {
+        const xMin = 54, xMax = 338, yTop = 18, yBot = 202;
+        const eyToX = (ey) => xMin + ((ey - 14.0) / 12.0) * (xMax - xMin);
+        const tdsToY = (tds) => yBot - ((tds - 1.0) / 0.8) * (yBot - yTop);
+        return {
+          xMin, xMax, yTop, yBot,
+          puckX: Math.max(xMin, Math.min(xMax, eyToX(model.estimatedEY))),
+          puckY: Math.max(yTop, Math.min(yBot, tdsToY(model.estimatedTDS)))
+        };
+      }, [model.estimatedEY, model.estimatedTDS]);
+
+      const updateChartFromPointer = useCallback((clientX, clientY) => {
+        if (!chartRef.current) return;
+        const rect = chartRef.current.getBoundingClientRect();
+        const svgX = ((clientX - rect.left) / rect.width) * 360;
+        const svgY = ((clientY - rect.top) / rect.height) * 250;
+        const clampedX = Math.max(chartPlot.xMin, Math.min(chartPlot.xMax, svgX));
+        const clampedY = Math.max(chartPlot.yTop, Math.min(chartPlot.yBot, svgY));
+
+        const targetEY = 14.0 + ((clampedX - chartPlot.xMin) / (chartPlot.xMax - chartPlot.xMin)) * 12.0;
+        const targetTDS = 1.0 + ((chartPlot.yBot - clampedY) / (chartPlot.yBot - chartPlot.yTop)) * 0.8;
+
+        const solvedRatio = targetEY / Math.max(1.0, targetTDS) + RETENTION_FACTOR;
+        setRatio(Math.max(12.0, Math.min(20.0, Number(solvedRatio.toFixed(1)))));
+
+        const eyNorm = (targetEY - 14.0) / 12.0;
+        const tdsNorm = (targetTDS - 1.0) / 0.8;
+        setTempOverride(Math.max(84, Math.min(99, Math.round(85 + eyNorm * 14))));
+        setClickOverride(Math.max(18, Math.min(32, Math.round(31 - eyNorm * 7 - tdsNorm * 5))));
+      }, [chartPlot]);
+
+      const openSaveCurrentRecipeModal = () => {
+        setEditingRecipeId(null);
+        setRecipeFormName(`${countryA.name} ${activeTarget.name}`);
+        setRecipeFormAuthor('Personal');
+        setRecipeFormNotes(`${compositeBean.title} · ${activeRoast.name}`);
+        setRecipeFormClicks(model.activeClicks);
+        setRecipeFormTemp(model.activeTemp);
+        setRecipeFormRatio(brewMath.ratio);
+        setRecipeFormAgitation(model.activeAgitation);
+        setRecipeFormDrawdown(model.activeDrawdownSec);
+        const totalW = Math.max(1, brewMath.totalWater);
+        setRecipeFormSteps(model.pours.map((p) => ({
+          time: p.time,
+          label: p.label,
+          pct: Math.round((p.add / totalW) * 100),
+          action: p.action
+        })));
+        setRecipeModalOpen(true);
+      };
+
+      const openEditRecipeModal = (recipe) => {
+        setEditingRecipeId(recipe.id);
+        setRecipeFormName(recipe.name);
+        setRecipeFormAuthor(recipe.author || 'Personal');
+        setRecipeFormNotes(recipe.notes || '');
+        setRecipeFormClicks(Math.max(18, Math.min(32, Number(recipe.clicks) || 25)));
+        setRecipeFormTemp(recipe.temp || 94);
+        setRecipeFormRatio(recipe.ratio || 16.0);
+        setRecipeFormAgitation(recipe.agitation || 60);
+        setRecipeFormDrawdown(recipe.drawdownSec || 180);
+        setRecipeFormSteps(recipe.steps?.length ? recipe.steps : [{ time: '0:00', label: 'Bloom', pct: 20, action: 'Bloom and swirl' }]);
+        setRecipeModalOpen(true);
+      };
+
+      const handleSaveRecipe = (e) => {
+        e.preventDefault();
+        if (!recipeFormName.trim()) return;
+        const recipeId = editingRecipeId || `custom_${Date.now()}`;
+        const payload = {
+          id: recipeId,
+          name: recipeFormName.trim(),
+          author: recipeFormAuthor.trim() || 'Personal',
+          notes: recipeFormNotes.trim(),
+          clicks: Math.max(18, Math.min(32, Number(recipeFormClicks) || 25)),
+          temp: Number(recipeFormTemp) || 94,
+          ratio: Number(recipeFormRatio) || 16.0,
+          agitation: Number(recipeFormAgitation) || 60,
+          drawdownSec: Number(recipeFormDrawdown) || 180,
+          steps: recipeFormSteps,
+          createdAt: Date.now()
+        };
+        setSavedRecipes((prev) => [payload, ...prev.filter((item) => item.id !== recipeId)]);
+        showToast(`Saved "${payload.name}"`);
+        setRecipeModalOpen(false);
+        setMethodTab('saved');
+        setBrewMethodId(recipeId);
+        setClickOverride(payload.clicks);
+        setTempOverride(payload.temp);
+        setRatio(payload.ratio);
+        setAgitationOverride(payload.agitation);
+        setDrawdownOverride(payload.drawdownSec);
+      };
+
+      const handleDeleteSavedRecipe = (recipeId, recipeName) => {
+        setSavedRecipes((prev) => prev.filter((r) => r.id !== recipeId));
+        showToast(`Deleted "${recipeName}"`);
+        if (brewMethodId === recipeId) {
+          setBrewMethodId('hoffmann_ultimate');
+          setMethodTab('standard');
+        }
+      };
+
+      const handleExportRecipesJson = () => {
+        const blob = new Blob([JSON.stringify(savedRecipes, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'the-coffee-lab-recipes.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported JSON backup');
+      };
+
+      const handleImportRecipesJson = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const parsed = JSON.parse(evt.target.result);
+            if (Array.isArray(parsed)) {
+              const stamped = parsed.map((item, i) => ({
+                ...item,
+                id: item.id || `imported_${Date.now()}_${i}`,
+                createdAt: Date.now()
+              }));
+              setSavedRecipes((prev) => [...stamped, ...prev]);
+              showToast(`Imported ${parsed.length} recipe(s)`);
+            }
+          } catch {
+            showToast('Invalid JSON file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      };
+
+      const handleAddRule = (e) => {
+        e.preventDefault();
+        if (!newRuleText.trim()) return;
+        setCustomNotes((prev) => [
+          ...prev,
+          {
+            id: `rule_${Date.now()}`,
+            source: newRuleSource.trim() || 'Lab Note',
+            rule: newRuleText.trim(),
+            clickBias: Number(newRuleClickBias) || 0,
+            tempBias: Number(newRuleTempBias) || 0
+          }
+        ]);
+        setNewRuleSource('');
+        setNewRuleText('');
+        setNewRuleClickBias(0);
+        setNewRuleTempBias(0);
+      };
+
+      const totalStepPct = useMemo(() => recipeFormSteps.reduce((sum, s) => sum + (Number(s.pct) || 0), 0), [recipeFormSteps]);
+
+      // Structured Timed Pour Steps for Screen 3 Brew Timer
+      const timerSchedule = useMemo(() => {
+        return model.pours.map((p, idx) => {
+          const startSec = parseTimestampToSec(p.time);
+          const nextStep = model.pours[idx + 1];
+          const endSec = nextStep ? parseTimestampToSec(nextStep.time) : Math.max(startSec + 20, model.activeDrawdownSec);
+          return {
+            ...p,
+            idx,
+            startSec,
+            endSec: Math.max(startSec + 1, endSec)
+          };
+        });
+      }, [model.pours, model.activeDrawdownSec]);
+
+      const activeTimerStageIdx = useMemo(() => {
+        if (timerSchedule.length === 0) return 0;
+        let current = 0;
+        for (let i = 0; i < timerSchedule.length; i++) {
+          if (elapsedSec >= timerSchedule[i].startSec) {
+            current = i;
+          }
+        }
+        return current;
+      }, [timerSchedule, elapsedSec]);
+
+      const activeTimerStage = timerSchedule[activeTimerStageIdx] || null;
+      const nextTimerStage = timerSchedule[activeTimerStageIdx + 1] || null;
+
+      // Timer Tick + Audio/Vibration Alerts
+      useEffect(() => {
+        if (!timerRunning) return;
+        const interval = setInterval(() => {
+          setElapsedSec((prev) => prev + 1);
+        }, 1000);
+        return () => clearInterval(interval);
+      }, [timerRunning]);
+
+      useEffect(() => {
+        if (!timerRunning || timerSchedule.length === 0) return;
+
+        for (let i = 1; i < timerSchedule.length; i++) {
+          const st = timerSchedule[i];
+          if (elapsedSec === st.startSec - 3 && lastCueRef.current !== `warn_${i}`) {
+            lastCueRef.current = `warn_${i}`;
+            if (soundEnabled) playChimeTone(660, 0.14);
+          } else if (elapsedSec === st.startSec && lastCueRef.current !== `start_${i}`) {
+            lastCueRef.current = `start_${i}`;
+            if (soundEnabled) {
+              playChimeTone(987.77, 0.25);
+              setTimeout(() => playChimeTone(1318.5, 0.3), 130);
+            }
+            if (navigator.vibrate) {
+              try { navigator.vibrate([120, 60, 120]); } catch (_) {}
+            }
+          }
+        }
+
+        if (elapsedSec === model.activeDrawdownSec && lastCueRef.current !== 'finish') {
+          lastCueRef.current = 'finish';
+          if (soundEnabled) {
+            playChimeTone(784, 0.22);
+            setTimeout(() => playChimeTone(987.77, 0.25), 220);
+            setTimeout(() => playChimeTone(1174.66, 0.38), 440);
+          }
+          if (navigator.vibrate) {
+            try { navigator.vibrate([180, 90, 180, 90, 260]); } catch (_) {}
+          }
+        }
+      }, [elapsedSec, timerRunning, timerSchedule, model.activeDrawdownSec, soundEnabled]);
+
+      const handleStartBrewTimer = () => {
+        setTimerRunning(true);
+        if (elapsedSec === 0 && soundEnabled) {
+          playChimeTone(987.77, 0.22);
+        }
+      };
+
+      const handleResetBrewTimer = () => {
+        setTimerRunning(false);
+        setElapsedSec(0);
+        lastCueRef.current = '';
+      };
+
+      const openBrewTimerScreen = () => {
+        if (!isOriginComplete) {
+          showToast('Complete all Origin fields first');
+          return;
+        }
+        handleResetBrewTimer();
+        setStep(3);
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      };
+
+      const formatTimerClock = (sec) => {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+      };
+
+      if (showSplash) {
+        return (
+          <div
+            onClick={() => setShowSplash(false)}
+            className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col items-center justify-between py-12 px-6 cursor-pointer select-none"
+          >
+            <div className="h-6" />
+            <div className="flex flex-col items-center text-center">
+              <div className="w-24 h-24 rounded-3xl bg-zinc-950 border border-zinc-800 flex items-center justify-center shadow-2xl mb-6">
+                <V60LogoIcon className="w-14 h-14 text-white" />
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50">
+                The Coffee Lab
+              </h1>
+            </div>
+            <p className="text-xs font-mono tracking-wider text-zinc-500">
+              created by: zamar
+            </p>
+          </div>
+        );
+      }
+
+      return (
+        <div className="min-h-screen bg-[#09090B] text-zinc-100 pb-20 selection:bg-[#C86D44]/30 selection:text-[#E59875]">
+          {/* Toast Notification */}
+          {statusBanner && (
+            <div className="fixed bottom-5 right-5 z-50 bg-zinc-900 border border-zinc-800 text-zinc-100 px-4 py-2.5 rounded-lg shadow-2xl flex items-center gap-2 text-xs font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#C86D44]" />
+              <span>{statusBanner}</span>
+            </div>
+          )}
+
+          {/* HEADER */}
+          <header className="sticky top-0 z-30 bg-[#09090B]/90 backdrop-blur-md border-b border-zinc-800/80">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center shrink-0">
+                  <V60LogoIcon className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-sm sm:text-base font-semibold tracking-tight text-zinc-50">
+                      The Coffee Lab
+                    </h1>
+                    <span className="text-[10px] font-mono text-zinc-500 border border-zinc-800 px-1.5 py-0.5 rounded">
+                      v1
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-zinc-500">
+                    {step === 1
+                      ? 'Step 1 of 3 · Origin Setup'
+                      : step === 2
+                      ? 'Step 2 of 3 · Sensory Lab'
+                      : 'Step 3 of 3 · Guided Brew Timer'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Active Screen Indicator Pill (01 Origin / 02 Sensory Lab / 03 Brew Timer) */}
+              <div className="flex items-center bg-zinc-900/90 p-1 rounded-lg border border-zinc-800/80">
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${
+                    step === 1
+                      ? 'bg-[#C86D44] text-zinc-950 font-semibold shadow-xs'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <span className={`font-mono text-[10px] ${step === 1 ? 'text-zinc-950' : 'text-[#C86D44]'}`}>01</span>
+                  Origin
+                </button>
+                <button
+                  type="button"
+                  disabled={!isOriginComplete}
+                  onClick={() => {
+                    if (isOriginComplete) {
+                      if (step === 1) handleProceedToStudio();
+                      else setStep(2);
+                    } else {
+                      showToast('Complete all Origin fields to unlock Sensory Lab');
+                    }
+                  }}
+                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${
+                    step === 2
+                      ? 'bg-[#C86D44] text-zinc-950 font-semibold shadow-xs'
+                      : isOriginComplete
+                      ? 'text-zinc-300 hover:text-zinc-50'
+                      : 'text-zinc-600 cursor-not-allowed'
+                  }`}
+                >
+                  <span className={`font-mono text-[10px] ${step === 2 ? 'text-zinc-950' : isOriginComplete ? 'text-[#C86D44]' : 'text-zinc-600'}`}>02</span>
+                  <span>Lab</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!isOriginComplete}
+                  onClick={() => {
+                    if (isOriginComplete) {
+                      setStep(3);
+                    } else {
+                      showToast('Complete all Origin fields to unlock Brew Timer');
+                    }
+                  }}
+                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${
+                    step === 3
+                      ? 'bg-[#C86D44] text-zinc-950 font-semibold shadow-xs'
+                      : isOriginComplete
+                      ? 'text-zinc-300 hover:text-zinc-50'
+                      : 'text-zinc-600 cursor-not-allowed'
+                  }`}
+                >
+                  <span className={`font-mono text-[10px] ${step === 3 ? 'text-zinc-950' : isOriginComplete ? 'text-[#C86D44]' : 'text-zinc-600'}`}>03</span>
+                  Timer
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* MAIN WORKSPACE */}
+          <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-8">
+            {step === 1 ? (
+              /* ==============================================================
+                 SCREEN 1: ORIGIN SPECIFICATION
+                 ============================================================== */
+              <div className="space-y-8">
+                {/* Hardware & Filter Paper Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-800/80 text-xs">
+                  <div className="flex items-center gap-3">
+                    <span className="text-zinc-500">Filter Paper</span>
+                    <div className="inline-flex bg-zinc-900 p-0.5 rounded-md border border-zinc-800">
+                      <button
+                        type="button"
+                        onClick={() => setPaperType('untabbed')}
+                        className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                          paperType === 'untabbed' ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-500 hover:text-zinc-300'
+                        }`}
+                      >
+                        Untabbed
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaperType('tabbed')}
+                        className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                          paperType === 'tabbed' ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-500 hover:text-zinc-300'
+                        }`}
+                      >
+                        Tabbed
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(true)}
+                    className="text-zinc-400 hover:text-zinc-100 transition-colors"
+                  >
+                    Lab Notes ({customNotes.length})
+                  </button>
+                </div>
+
+                {/* Lot Composition */}
+                <section className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-medium text-zinc-200">Lot Specification</h2>
+                    <div className="inline-flex bg-zinc-900 p-0.5 rounded-lg border border-zinc-800 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setComposition('single')}
+                        className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
+                          composition === 'single' ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-500 hover:text-zinc-300'
+                        }`}
+                      >
+                        Single Origin
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setComposition('blend')}
+                        className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
+                          composition === 'blend' ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-500 hover:text-zinc-300'
+                        }`}
+                      >
+                        Blend
+                      </button>
+                    </div>
+                  </div>
+
+                  {composition === 'blend' && (
+                    <div className="bg-zinc-900/50 border border-zinc-800/80 rounded-xl p-4 space-y-2">
+                      <div className="flex justify-between text-xs font-mono">
+                        <span className="text-[#E59875]">{blendSplitA}% {selectedCountryA ? selectedCountryA.name : 'Origin A'}</span>
+                        <span className="text-zinc-400">{100 - blendSplitA}% {selectedCountryB ? selectedCountryB.name : 'Origin B'}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="5"
+                        max="95"
+                        step="5"
+                        value={blendSplitA}
+                        onChange={(e) => setBlendSplitA(Number(e.target.value))}
+                        className="w-full"
+                      />
+                    </div>
+                  )}
+
+                  <div className={`grid grid-cols-1 ${composition === 'blend' ? 'lg:grid-cols-2 gap-6' : 'gap-4'}`}>
+                    {/* Component A */}
+                    <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-5 space-y-4">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-zinc-300">
+                          {composition === 'single' ? 'Origin & Cultivar' : `Component A · ${blendSplitA}%`}
+                        </span>
+                        {selectedCountryA && (
+                          <span className="font-mono text-zinc-500">Density {Math.round(selectedCountryA.density * 100)}</span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] text-zinc-500 mb-1.5">Country *</label>
+                          <select
+                            value={countryAId}
+                            onChange={(e) => {
+                              const next = ATLAS_COUNTRIES.find((c) => c.id === e.target.value);
+                              setCountryAId(e.target.value);
+                              if (next && !processAId) setProcessAId(next.defaultProcess);
+                            }}
+                            className={`w-full bg-zinc-950 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#C86D44] ${
+                              countryAId ? 'border-zinc-800 text-zinc-100' : 'border-zinc-700 text-zinc-400'
+                            }`}
+                          >
+                            <option value="">Select origin country...</option>
+                            {groupedCountries.map((grp) => (
+                              <optgroup key={grp.region} label={grp.region}>
+                                {grp.items.map((c) => (
+                                  <option key={c.id} value={c.id}>{c.name}</option>
+                                ))}
+                              </optgroup>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] text-zinc-500 mb-1.5">Variety *</label>
+                          <select
+                            value={varietyAId}
+                            onChange={(e) => setVarietyAId(e.target.value)}
+                            className={`w-full bg-zinc-950 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#C86D44] ${
+                              varietyAId ? 'border-zinc-800 text-zinc-100' : 'border-zinc-700 text-zinc-400'
+                            }`}
+                          >
+                            <option value="">Select variety...</option>
+                            {VARIETIES.map((v) => (
+                              <option key={v.id} value={v.id}>{v.name}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      {varietyAId === 'custom' && (
+                        <input
+                          type="text"
+                          placeholder="Enter custom cultivar name..."
+                          value={customVarietyA}
+                          onChange={(e) => setCustomVarietyA(e.target.value)}
+                          className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#C86D44]"
+                        />
+                      )}
+
+                      <div>
+                        <label className="block text-[11px] text-zinc-500 mb-1.5">Processing Method *</label>
+                        <div className="flex flex-wrap gap-1.5">
+                          {PROCESSES.map((proc) => (
+                            <button
+                              key={proc.id}
+                              type="button"
+                              onClick={() => setProcessAId(proc.id)}
+                              className={`px-2.5 py-1.5 rounded-md text-xs transition-all ${
+                                processAId === proc.id
+                                  ? 'bg-[#C86D44] text-zinc-950 font-semibold'
+                                  : 'bg-zinc-950 border border-zinc-800/90 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+                              }`}
+                            >
+                              {proc.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {selectedCountryA && (
+                        <div className="pt-3 border-t border-zinc-800/80 text-xs text-zinc-400 leading-relaxed">
+                          <span className="lowercase text-[#E59875] font-medium">{selectedCountryA.name.toLowerCase()}:</span>{' '}
+                          <span>{selectedCountryA.notes.toLowerCase()}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Component B (Blend) */}
+                    {composition === 'blend' && (
+                      <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-5 space-y-4">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium text-zinc-300">Component B · {100 - blendSplitA}%</span>
+                          {selectedCountryB && (
+                            <span className="font-mono text-zinc-500">Density {Math.round(selectedCountryB.density * 100)}</span>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[11px] text-zinc-500 mb-1.5">Country *</label>
+                            <select
+                              value={countryBId}
+                              onChange={(e) => {
+                                const next = ATLAS_COUNTRIES.find((c) => c.id === e.target.value);
+                                setCountryBId(e.target.value);
+                                if (next && !processBId) setProcessBId(next.defaultProcess);
+                              }}
+                              className={`w-full bg-zinc-950 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#C86D44] ${
+                                countryBId ? 'border-zinc-800 text-zinc-100' : 'border-zinc-700 text-zinc-400'
+                              }`}
+                            >
+                              <option value="">Select origin country...</option>
+                              {groupedCountries.map((grp) => (
+                                <optgroup key={grp.region} label={grp.region}>
+                                  {grp.items.map((c) => (
+                                    <option key={c.id} value={c.id}>{c.name}</option>
+                                  ))}
+                                </optgroup>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] text-zinc-500 mb-1.5">Variety *</label>
+                            <select
+                              value={varietyBId}
+                              onChange={(e) => setVarietyBId(e.target.value)}
+                              className={`w-full bg-zinc-950 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#C86D44] ${
+                                varietyBId ? 'border-zinc-800 text-zinc-100' : 'border-zinc-700 text-zinc-400'
+                              }`}
+                            >
+                              <option value="">Select variety...</option>
+                              {VARIETIES.map((v) => (
+                                <option key={v.id} value={v.id}>{v.name}</option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] text-zinc-500 mb-1.5">Processing Method *</label>
+                          <div className="flex flex-wrap gap-1.5">
+                            {PROCESSES.map((proc) => (
+                              <button
+                                key={proc.id}
+                                type="button"
+                                onClick={() => setProcessBId(proc.id)}
+                                className={`px-2.5 py-1.5 rounded-md text-xs transition-all ${
+                                  processBId === proc.id
+                                    ? 'bg-[#C86D44] text-zinc-950 font-semibold'
+                                    : 'bg-zinc-950 border border-zinc-800/90 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+                                }`}
+                              >
+                                {proc.name}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {selectedCountryB && (
+                          <div className="pt-3 border-t border-zinc-800/80 text-xs text-zinc-400 leading-relaxed">
+                            <span className="lowercase text-[#E59875] font-medium">{selectedCountryB.name.toLowerCase()}:</span>{' '}
+                            <span>{selectedCountryB.notes.toLowerCase()}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* Roast & Cup Profile */}
+                <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-medium text-zinc-200">Roast Development *</h3>
+                    <div className="space-y-2">
+                      {ROAST_LEVELS.map((r) => {
+                        const selected = r.id === roastId;
+                        return (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => setRoastId(r.id)}
+                            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg border text-left transition-all ${
+                              selected
+                                ? 'bg-zinc-900 border-[#C86D44] text-zinc-100'
+                                : 'bg-zinc-950/60 border-zinc-800/80 text-zinc-400 hover:border-zinc-700'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: r.liquidColor }} />
+                              <div>
+                                <div className="text-xs font-semibold text-zinc-100">{r.name}</div>
+                                <div className="text-[11px] text-zinc-500">{r.subtitle}</div>
+                              </div>
+                            </div>
+                            <span className="font-mono text-xs text-zinc-400">{r.baseTemp}°C</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-5 flex flex-col justify-between space-y-4">
+                    <div className="space-y-3">
+                      <h3 className="text-sm font-medium text-zinc-200">Target Cup Profile *</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {SENSORY_TARGETS.map((t) => {
+                          const selected = t.id === targetId;
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => setTargetId(t.id)}
+                              className={`p-3.5 rounded-lg border text-left transition-all ${
+                                selected
+                                  ? 'bg-zinc-900 border-[#C86D44]'
+                                  : 'bg-zinc-950/60 border-zinc-800/80 hover:border-zinc-700'
+                              }`}
+                            >
+                              <div className={`text-xs font-semibold ${selected ? 'text-[#E59875]' : 'text-zinc-200'}`}>
+                                {t.name}
+                              </div>
+                              <p className="text-[11px] text-zinc-500 mt-1 leading-relaxed">{t.tagline}</p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={!isOriginComplete}
+                      onClick={handleProceedToStudio}
+                      className={`w-full py-3 px-4 rounded-lg font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 ${
+                        isOriginComplete
+                          ? 'bg-[#C86D44] hover:bg-[#D47A52] text-zinc-950 cursor-pointer'
+                          : 'bg-zinc-800/80 text-zinc-500 cursor-not-allowed'
+                      }`}
+                    >
+                      <span>{isOriginComplete ? 'Continue to Sensory Lab' : 'Select All Origin Fields to Continue'}</span>
+                      <span>→</span>
+                    </button>
+                  </div>
+                </section>
+              </div>
+            ) : step === 2 ? (
+              /* ==============================================================
+                 SCREEN 2: SENSORY LAB
+                 ============================================================== */
+              <div className="space-y-6">
+                {/* Summary Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-800/80">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setStep(1)}
+                      className="text-xs font-medium text-zinc-400 hover:text-zinc-100 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-lg shrink-0"
+                    >
+                      ← Origin
+                    </button>
+                    <div className="truncate">
+                      <span className="text-xs sm:text-sm font-medium text-zinc-100">{compositeBean.title}</span>
+                      <span className="text-xs text-zinc-500 ml-2">· {activeRoast.name} · {activeTarget.name}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {wakeLockActive && (
+                      <span className="text-[11px] font-mono text-emerald-400 bg-zinc-900 border border-emerald-500/30 px-2.5 py-1.5 rounded-lg">
+                        Screen Awake
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !soundEnabled;
+                        setSoundEnabled(next);
+                        if (next) playChimeTone(880, 0.16);
+                      }}
+                      className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors ${
+                        soundEnabled
+                          ? 'bg-zinc-900 border-[#C86D44]/60 text-[#E59875]'
+                          : 'bg-zinc-950 border-zinc-800 text-zinc-500'
+                      }`}
+                    >
+                      {soundEnabled ? 'Chime On' : 'Chime Muted'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* ROW 1: GRAVIMETRIC SCALING + BREW METHODS */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  {/* Gravimetric Scaling (7 cols) */}
+                  <div className="lg:col-span-7 bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-5 flex flex-col justify-between space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="text-sm font-medium text-zinc-200">Gravimetric Scaling</h2>
+                      <div className="inline-flex bg-zinc-950 p-0.5 rounded-lg border border-zinc-800 text-xs">
+                        {[
+                          { id: 'dose', label: 'Dose' },
+                          { id: 'water', label: 'Water' },
+                          { id: 'yield', label: 'Yield' }
+                        ].map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => {
+                              if (m.id === 'dose') setDoseInput(String(brewMath.dose));
+                              if (m.id === 'water') setWaterInput(String(brewMath.totalWater));
+                              if (m.id === 'yield') setYieldInput(String(brewMath.beverageYield));
+                              setCalcMode(m.id);
+                            }}
+                            className={`px-3 py-1 rounded-md font-medium transition-colors ${
+                              calcMode === m.id ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-500 hover:text-zinc-300'
+                            }`}
+                          >
+                            {m.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3">
+                      {/* Dose */}
+                      <div
+                        onClick={() => { if (calcMode !== 'dose') { setDoseInput(String(brewMath.dose)); setCalcMode('dose'); } }}
+                        className={`p-3 sm:p-3.5 rounded-lg border cursor-pointer transition-colors ${
+                          calcMode === 'dose' ? 'bg-zinc-900 border-[#C86D44]' : 'bg-zinc-950/70 border-zinc-800/80 hover:border-zinc-700'
+                        }`}
+                      >
+                        <div className="text-[11px] text-zinc-500 mb-1">Dose (g)</div>
+                        <div className="flex items-center justify-between gap-1.5">
+                          <div className="flex items-baseline gap-1 min-w-0">
+                            {calcMode === 'dose' ? (
+                              <input
+                                type="number"
+                                step="0.5"
+                                min="5"
+                                max="60"
+                                value={doseInput}
+                                onChange={(e) => setDoseInput(e.target.value)}
+                                className="w-full bg-transparent text-xl sm:text-2xl font-mono font-semibold text-[#E59875] focus:outline-none"
+                              />
+                            ) : (
+                              <div className="text-xl sm:text-2xl font-mono font-semibold text-zinc-100">{brewMath.dose}</div>
+                            )}
+                          </div>
+                          <TerracottaStepper
+                            label="Dose"
+                            onIncrement={() => stepDose(0.5)}
+                            onDecrement={() => stepDose(-0.5)}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Water */}
+                      <div
+                        onClick={() => { if (calcMode !== 'water') { setWaterInput(String(brewMath.totalWater)); setCalcMode('water'); } }}
+                        className={`p-3 sm:p-3.5 rounded-lg border cursor-pointer transition-colors ${
+                          calcMode === 'water' ? 'bg-zinc-900 border-[#C86D44]' : 'bg-zinc-950/70 border-zinc-800/80 hover:border-zinc-700'
+                        }`}
+                      >
+                        <div className="text-[11px] text-zinc-500 mb-1">Water (g)</div>
+                        <div className="flex items-center justify-between gap-1.5">
+                          <div className="flex items-baseline gap-1 min-w-0">
+                            {calcMode === 'water' ? (
+                              <input
+                                type="number"
+                                step="5"
+                                min="50"
+                                max="1200"
+                                value={waterInput}
+                                onChange={(e) => setWaterInput(e.target.value)}
+                                className="w-full bg-transparent text-xl sm:text-2xl font-mono font-semibold text-[#E59875] focus:outline-none"
+                              />
+                            ) : (
+                              <div className="text-xl sm:text-2xl font-mono font-semibold text-zinc-100">{brewMath.totalWater}</div>
+                            )}
+                          </div>
+                          <TerracottaStepper
+                            label="Water"
+                            onIncrement={() => stepWater(5)}
+                            onDecrement={() => stepWater(-5)}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Yield */}
+                      <div
+                        onClick={() => { if (calcMode !== 'yield') { setYieldInput(String(brewMath.beverageYield)); setCalcMode('yield'); } }}
+                        className={`p-3 sm:p-3.5 rounded-lg border cursor-pointer transition-colors ${
+                          calcMode === 'yield' ? 'bg-zinc-900 border-[#C86D44]' : 'bg-zinc-950/70 border-zinc-800/80 hover:border-zinc-700'
+                        }`}
+                      >
+                        <div className="text-[11px] text-zinc-500 mb-1">Cup Yield (ml)</div>
+                        <div className="flex items-center justify-between gap-1.5">
+                          <div className="flex items-baseline gap-1 min-w-0">
+                            {calcMode === 'yield' ? (
+                              <input
+                                type="number"
+                                step="5"
+                                min="30"
+                                max="1000"
+                                value={yieldInput}
+                                onChange={(e) => setYieldInput(e.target.value)}
+                                className="w-full bg-transparent text-xl sm:text-2xl font-mono font-semibold text-[#E59875] focus:outline-none"
+                              />
+                            ) : (
+                              <div className="text-xl sm:text-2xl font-mono font-semibold text-zinc-100">{brewMath.beverageYield}</div>
+                            )}
+                          </div>
+                          <TerracottaStepper
+                            label="Cup Yield"
+                            onIncrement={() => stepYield(5)}
+                            onDecrement={() => stepYield(-5)}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Ratio Slider */}
+                    <div className="space-y-2 pt-2 border-t border-zinc-800/80">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-zinc-400">Brew Ratio</span>
+                        <div className="flex items-center gap-2 font-mono">
+                          <span className="text-sm font-semibold text-[#E59875]">1 : {brewMath.ratio.toFixed(1)}</span>
+                          <span className="text-zinc-500">({brewMath.gramsPerLitre} g/L)</span>
+                        </div>
+                      </div>
+                      <input
+                        type="range"
+                        min="12.0"
+                        max="20.0"
+                        step="0.1"
+                        value={brewMath.ratio}
+                        onChange={(e) => applyRatioChange(parseFloat(e.target.value))}
+                        className="w-full"
+                      />
+                      <div className="flex justify-between text-[11px] font-mono text-zinc-500 pt-1">
+                        {[14.5, 15.5, 16.0, 16.7, 18.0].map((r) => (
+                          <button
+                            key={r}
+                            type="button"
+                            onClick={() => applyRatioChange(r)}
+                            className={`hover:text-zinc-200 ${Math.abs(brewMath.ratio - r) < 0.05 ? 'text-[#C86D44] font-semibold' : ''}`}
+                          >
+                            1:{r.toFixed(1)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Brew Methods (5 cols) */}
+                  <div className="lg:col-span-5 bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-5 flex flex-col justify-between space-y-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="inline-flex bg-zinc-950 p-0.5 rounded-lg border border-zinc-800 text-xs">
+                          <button
+                            type="button"
+                            onClick={() => setMethodTab('standard')}
+                            className={`px-2.5 py-1 rounded-md font-medium ${
+                              methodTab === 'standard' ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-500 hover:text-zinc-300'
+                            }`}
+                          >
+                            Standard (10)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setMethodTab('saved')}
+                            className={`px-2.5 py-1 rounded-md font-medium ${
+                              methodTab === 'saved' ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-500 hover:text-zinc-300'
+                            }`}
+                          >
+                            Saved ({savedRecipes.length})
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={openSaveCurrentRecipeModal}
+                          className="text-xs font-medium text-[#C86D44] hover:text-[#E59875]"
+                        >
+                          + New
+                        </button>
+                      </div>
+
+                      {methodTab === 'standard' ? (
+                        <div className="space-y-3">
+                          <select
+                            value={activeMethod.isCustom ? '' : brewMethodId}
+                            onChange={(e) => {
+                              const found = BUILTIN_BREW_METHODS.find((m) => m.id === e.target.value);
+                              if (found) handleSelectMethod(found);
+                            }}
+                            className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-medium text-zinc-100 focus:outline-none focus:border-[#C86D44]"
+                          >
+                            {activeMethod.isCustom && <option value="" disabled>{activeMethod.name}</option>}
+                            {BUILTIN_BREW_METHODS.map((m) => (
+                              <option key={m.id} value={m.id}>{m.name}</option>
+                            ))}
+                          </select>
+                          <p className="text-xs text-zinc-400 leading-relaxed">{activeMethod.summary}</p>
+                        </div>
+                      ) : (
+                        <div className="space-y-2 max-h-40 overflow-y-auto">
+                          {savedRecipes.length === 0 ? (
+                            <p className="text-xs text-zinc-500 py-4 text-center">No saved recipes yet.</p>
+                          ) : (
+                            savedRecipes.map((rec) => (
+                              <div
+                                key={rec.id}
+                                onClick={() => {
+                                  const mapped = allMethods.find((m) => m.id === rec.id);
+                                  if (mapped) handleSelectMethod(mapped);
+                                }}
+                                className={`p-2.5 rounded-lg border cursor-pointer flex items-center justify-between gap-2 ${
+                                  brewMethodId === rec.id ? 'bg-zinc-900 border-[#C86D44]' : 'bg-zinc-950/70 border-zinc-800/80'
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-xs font-medium text-zinc-100 truncate">{rec.name}</div>
+                                  <div className="text-[11px] font-mono text-zinc-500">
+                                    {rec.clicks}c · {rec.temp}°C · 1:{Number(rec.ratio).toFixed(1)}
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0 text-xs">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); openEditRecipeModal(rec); }}
+                                    className="px-2 py-1 text-zinc-400 hover:text-zinc-100"
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); handleDeleteSavedRecipe(rec.id, rec.name); }}
+                                    className="px-1.5 py-1 text-zinc-500 hover:text-rose-400"
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {methodTab === 'saved' && (
+                      <div className="flex gap-2 pt-2 border-t border-zinc-800/80 text-xs">
+                        <button
+                          type="button"
+                          onClick={handleExportRecipesJson}
+                          disabled={savedRecipes.length === 0}
+                          className="flex-1 py-1.5 rounded-md bg-zinc-950 border border-zinc-800 text-zinc-300 disabled:opacity-40"
+                        >
+                          Export JSON
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="flex-1 py-1.5 rounded-md bg-zinc-950 border border-zinc-800 text-zinc-300"
+                        >
+                          Import JSON
+                        </button>
+                        <input ref={fileInputRef} type="file" accept=".json" onChange={handleImportRecipesJson} className="hidden" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* ROW 2: EXTRACTION PARAMETERS */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {/* Comandante C40 */}
+                  <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-4 flex flex-col justify-between space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-zinc-400">Comandante C40</span>
+                      {clickOverride !== null && (
+                        <button type="button" onClick={() => setClickOverride(null)} className="text-[11px] font-mono text-[#C86D44]">
+                          Auto ({model.recommendedClicks})
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-baseline justify-between">
+                      <div>
+                        <span className="text-2xl font-mono font-semibold text-[#E59875]">{model.activeClicks}</span>
+                        <span className="text-xs text-zinc-500 ml-1.5">clicks</span>
+                      </div>
+                      <span className="text-xs font-mono text-zinc-500">{model.approxMicrons} µm</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="18"
+                      max="32"
+                      step="1"
+                      value={model.activeClicks}
+                      onChange={(e) => setClickOverride(Number(e.target.value))}
+                      className="w-full"
+                    />
+                    <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                      <button
+                        type="button"
+                        onClick={() => setClickOverride(Math.max(18, model.activeClicks - 1))}
+                        className="py-1 rounded bg-zinc-950 border border-zinc-800 text-zinc-300 hover:border-zinc-700"
+                      >
+                        -1 Finer
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setClickOverride(Math.min(32, model.activeClicks + 1))}
+                        className="py-1 rounded bg-zinc-950 border border-zinc-800 text-zinc-300 hover:border-zinc-700"
+                      >
+                        +1 Coarser
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Kettle Temp */}
+                  <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-4 flex flex-col justify-between space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-zinc-400">Kettle Temp</span>
+                      {tempOverride !== null && (
+                        <button type="button" onClick={() => setTempOverride(null)} className="text-[11px] font-mono text-[#C86D44]">
+                          Auto ({model.recommendedTemp}°)
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-baseline justify-between">
+                      <div>
+                        <span className="text-2xl font-mono font-semibold text-zinc-100">{model.activeTemp}</span>
+                        <span className="text-xs font-mono text-zinc-500 ml-1">°C</span>
+                      </div>
+                      <span className="text-[11px] font-mono text-zinc-500">82–100°C</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="82"
+                      max="100"
+                      step="1"
+                      value={model.activeTemp}
+                      onChange={(e) => setTempOverride(Number(e.target.value))}
+                      className="w-full"
+                    />
+                    <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                      <button
+                        type="button"
+                        onClick={() => setTempOverride(Math.max(82, model.activeTemp - 1))}
+                        className="py-1 rounded bg-zinc-950 border border-zinc-800 text-zinc-300 hover:border-zinc-700"
+                      >
+                        -1°C
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTempOverride(Math.min(100, model.activeTemp + 1))}
+                        className="py-1 rounded bg-zinc-950 border border-zinc-800 text-zinc-300 hover:border-zinc-700"
+                      >
+                        +1°C
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Agitation */}
+                  <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-4 flex flex-col justify-between space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-zinc-400">Agitation</span>
+                      {agitationOverride !== null && (
+                        <button type="button" onClick={() => setAgitationOverride(null)} className="text-[11px] font-mono text-[#C86D44]">
+                          Auto ({model.recommendedAgitation}%)
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-baseline justify-between">
+                      <div>
+                        <span className="text-2xl font-mono font-semibold text-zinc-100">{model.activeAgitation}</span>
+                        <span className="text-xs font-mono text-zinc-500 ml-1">%</span>
+                      </div>
+                      <span className="text-[11px] text-zinc-500">
+                        {model.activeAgitation < 35 ? 'Gentle' : model.activeAgitation <= 70 ? 'Swirl' : 'Vortex'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="10"
+                      max="100"
+                      step="2"
+                      value={model.activeAgitation}
+                      onChange={(e) => setAgitationOverride(Number(e.target.value))}
+                      className="w-full"
+                    />
+                    <div className="flex justify-between text-[10px] font-mono text-zinc-500">
+                      <span>15% Osmotic</span>
+                      <span>60% Swirl</span>
+                      <span>95% Vortex</span>
+                    </div>
+                  </div>
+
+                  {/* Drawdown */}
+                  <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-4 flex flex-col justify-between space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-zinc-400">Drawdown</span>
+                      {drawdownOverride !== null && (
+                        <button type="button" onClick={() => setDrawdownOverride(null)} className="text-[11px] font-mono text-[#C86D44]">
+                          Auto
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-2xl font-mono font-semibold text-zinc-100">{model.formattedDrawdown}</span>
+                      <span className="text-[11px] text-zinc-500 capitalize">{paperType}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="105"
+                      max="310"
+                      step="5"
+                      value={model.activeDrawdownSec}
+                      onChange={(e) => setDrawdownOverride(Number(e.target.value))}
+                      className="w-full"
+                    />
+                    <div className="flex justify-between text-[10px] font-mono text-zinc-500">
+                      <span>1:45</span>
+                      <span>2:50</span>
+                      <span>5:10</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ROW 3: VISUAL CUP + SCA BREWING CONTROL CHART */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  {/* Visual Cup (6 cols) */}
+                  <div className="lg:col-span-6 bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-5 flex flex-col justify-between space-y-5">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-medium text-zinc-200">Cup Calibration</h3>
+                        <div className="flex items-center gap-2 font-mono text-xs">
+                          <span className="text-[#E59875] font-semibold">{model.estimatedTDS.toFixed(2)}% TDS</span>
+                          <span className="text-zinc-500">· {model.strengthLabel}</span>
+                        </div>
+                      </div>
+
+                      <div
+                        ref={cupRef}
+                        onPointerMove={(e) => {
+                          if (draggingCupMode) updateCupFromPointer(e.clientX, e.clientY, draggingCupMode);
+                        }}
+                        onPointerUp={() => setDraggingCupMode(null)}
+                        onPointerCancel={() => setDraggingCupMode(null)}
+                        className="bg-zinc-950 border border-zinc-800/80 rounded-xl p-4 select-none touch-none"
+                      >
+                        <svg viewBox="0 0 320 205" className="w-full h-auto block">
+                          <defs>
+                            <linearGradient id="coffeeLiquidGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor={activeRoast.liquidColor} stopOpacity="0.94" />
+                              <stop offset="100%" stopColor={activeRoast.liquidDark} stopOpacity="0.98" />
+                            </linearGradient>
+                            <clipPath id="serverVesselClip">
+                              <path d="M 85 45 L 235 45 L 250 165 Q 252 182 232 182 L 88 182 Q 68 182 70 165 Z" />
+                            </clipPath>
+                          </defs>
+
+                          <g opacity={Math.max(0.2, (model.activeTemp - 80) / 22)}>
+                            <path d="M 125 36 Q 118 24 126 14" fill="none" stroke="#71717A" strokeWidth="1.8" strokeLinecap="round" />
+                            <path d="M 160 34 Q 168 20 158 10" fill="none" stroke="#71717A" strokeWidth="2" strokeLinecap="round" />
+                            <path d="M 195 36 Q 188 24 196 14" fill="none" stroke="#71717A" strokeWidth="1.8" strokeLinecap="round" />
+                          </g>
+
+                          <path d="M 239 68 Q 276 68 276 112 Q 276 152 246 152" fill="none" stroke="#3F3F46" strokeWidth="6" strokeLinecap="round" />
+                          <path d="M 85 45 L 235 45 L 250 165 Q 252 182 232 182 L 88 182 Q 68 182 70 165 Z" fill="#121215" stroke="#52525B" strokeWidth="2" />
+
+                          {(() => {
+                            const vesselTop = 48, vesselBot = 180;
+                            const liquidY = vesselBot - (model.cupFillPercent / 100) * (vesselBot - vesselTop);
+                            const flavorX = 160 + (flavorSteering / 100) * 68;
+                            return (
+                              <>
+                                <g clipPath="url(#serverVesselClip)">
+                                  <rect x="60" y={liquidY} width="200" height={vesselBot - liquidY + 10} fill="url(#coffeeLiquidGrad)" />
+                                  <ellipse cx="160" cy={liquidY} rx="88" ry="4.5" fill="#C86D44" fillOpacity="0.35" />
+                                </g>
+
+                                <g
+                                  onPointerDown={(e) => {
+                                    e.stopPropagation();
+                                    e.currentTarget.setPointerCapture(e.pointerId);
+                                    setDraggingCupMode('level');
+                                  }}
+                                  className="cursor-ns-resize"
+                                >
+                                  <line x1="64" y1={liquidY} x2="256" y2={liquidY} stroke="#C86D44" strokeWidth="1.5" strokeDasharray="4 3" />
+                                  <rect x="12" y={liquidY - 10} width="54" height="20" rx="5" fill="#C86D44" />
+                                  <text x="39" y={liquidY + 3.5} textAnchor="middle" fill="#09090B" fontSize="9" fontWeight="600" fontFamily="JetBrains Mono, monospace">
+                                    {model.estimatedTDS.toFixed(2)}%
+                                  </text>
+                                </g>
+
+                                <g
+                                  onPointerDown={(e) => {
+                                    e.stopPropagation();
+                                    e.currentTarget.setPointerCapture(e.pointerId);
+                                    setDraggingCupMode('flavor');
+                                  }}
+                                  className="cursor-ew-resize"
+                                >
+                                  <line x1="86" y1="196" x2="234" y2="196" stroke="#27272A" strokeWidth="4" strokeLinecap="round" />
+                                  <circle cx={flavorX} cy="196" r="7.5" fill="#C86D44" stroke="#09090B" strokeWidth="2" />
+                                </g>
+                              </>
+                            );
+                          })()}
+                        </svg>
+
+                        {/* Sliders below cup */}
+                        <div className="mt-3 pt-3 border-t border-zinc-800/80 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                          <div className="space-y-1.5">
+                            <div className="flex justify-between text-zinc-400">
+                              <span>Acidity ↔ Sweetness</span>
+                              <span className="font-mono text-zinc-300">
+                                {flavorSteering === 0 ? '0' : flavorSteering < 0 ? `${Math.abs(flavorSteering)}% Acid` : `${flavorSteering}% Sweet`}
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min="-100"
+                              max="100"
+                              step="5"
+                              value={flavorSteering}
+                              onChange={(e) => setFlavorSteering(Number(e.target.value))}
+                              className="w-full"
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <div className="flex justify-between text-zinc-400">
+                              <span>Concentration</span>
+                              <span className="font-mono text-[#E59875]">1:{brewMath.ratio.toFixed(1)}</span>
+                            </div>
+                            <input
+                              type="range"
+                              min="12.0"
+                              max="20.0"
+                              step="0.1"
+                              value={brewMath.ratio}
+                              onChange={(e) => applyRatioChange(parseFloat(e.target.value))}
+                              className="w-full"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Sensory Readouts */}
+                    <div className="space-y-2.5 pt-2 border-t border-zinc-800/80">
+                      {[
+                        { label: 'Sweetness', val: model.sensory.sweetness, color: 'bg-[#C86D44]' },
+                        { label: 'Acidity', val: model.sensory.acidity, color: 'bg-emerald-400' },
+                        { label: 'Clarity', val: model.sensory.clarity, color: 'bg-sky-400' },
+                        { label: 'Body', val: model.sensory.body, color: 'bg-[#E59875]' },
+                        { label: 'Dryness Risk', val: model.sensory.bitternessRisk, color: 'bg-rose-500' }
+                      ].map((s) => (
+                        <div key={s.label}>
+                          <div className="flex justify-between text-xs mb-1">
+                            <span className="text-zinc-400">{s.label}</span>
+                            <span className="font-mono text-zinc-300">{s.val}%</span>
+                          </div>
+                          <div className="w-full h-1 bg-zinc-950 rounded-full overflow-hidden">
+                            <div className={`h-full rounded-full transition-all duration-150 ${s.color}`} style={{ width: `${s.val}%` }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* SCA Control Chart (6 cols) */}
+                  <div className="lg:col-span-6 bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-5 flex flex-col justify-between space-y-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-medium text-zinc-200">Brewing Control Chart</h3>
+                        <span className="text-xs font-mono font-medium" style={{ color: model.zoneColor }}>
+                          {model.zoneLabel}
+                        </span>
+                      </div>
+
+                      <div className="bg-zinc-950 border border-zinc-800/80 rounded-xl p-3 select-none touch-none">
+                        <svg
+                          ref={chartRef}
+                          viewBox="0 0 360 250"
+                          onPointerDown={(e) => {
+                            e.preventDefault();
+                            e.currentTarget.setPointerCapture(e.pointerId);
+                            setDraggingChart(true);
+                            updateChartFromPointer(e.clientX, e.clientY);
+                          }}
+                          onPointerMove={(e) => {
+                            if (draggingChart) {
+                              e.preventDefault();
+                              updateChartFromPointer(e.clientX, e.clientY);
+                            }
+                          }}
+                          onPointerUp={(e) => {
+                            if (draggingChart) {
+                              try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+                              setDraggingChart(false);
+                            }
+                          }}
+                          onPointerCancel={() => setDraggingChart(false)}
+                          className="w-full h-auto cursor-crosshair select-none touch-none"
+                        >
+                          <rect x="54" y="18" width="284" height="184" fill="#121215" stroke="#27272A" strokeWidth="1.2" />
+                          <rect x="148.67" y="98.5" width="94.66" height="69" fill="#10B981" fillOpacity="0.14" stroke="#10B981" strokeWidth="1.2" />
+                          <rect x="148.67" y="18" width="94.66" height="80.5" fill="#C86D44" fillOpacity="0.12" />
+                          <rect x="148.67" y="167.5" width="94.66" height="34.5" fill="#8B5CF6" fillOpacity="0.08" />
+
+                          <line x1="148.67" y1="18" x2="148.67" y2="202" stroke="#27272A" strokeDasharray="3 3" />
+                          <line x1="243.33" y1="18" x2="243.33" y2="202" stroke="#27272A" strokeDasharray="3 3" />
+                          <line x1="54" y1="98.5" x2="338" y2="98.5" stroke="#27272A" strokeDasharray="3 3" />
+                          <line x1="54" y1="167.5" x2="338" y2="167.5" stroke="#27272A" strokeDasharray="3 3" />
+
+                          <g className="pointer-events-none">
+                            <text x="101.3" y="58" textAnchor="middle" fill="#52525B" fontSize="7" fontWeight="600">STRONG / UNDER</text>
+                            <text x="196" y="58" textAnchor="middle" fill="#E59875" fontSize="7.2" fontWeight="600">STRONG / SWEET</text>
+                            <text x="290.6" y="58" textAnchor="middle" fill="#52525B" fontSize="7" fontWeight="600">STRONG / OVER</text>
+
+                            <text x="101.3" y="135" textAnchor="middle" fill="#52525B" fontSize="7.2" fontWeight="600">UNDER / SOUR</text>
+                            <text x="196" y="131" textAnchor="middle" fill="#34D399" fontSize="8" fontWeight="700">SCA IDEAL</text>
+                            <text x="196" y="141" textAnchor="middle" fill="#34D399" fontSize="7">SWEET SPOT</text>
+                            <text x="290.6" y="135" textAnchor="middle" fill="#52525B" fontSize="7.2" fontWeight="600">OVER / BITTER</text>
+
+                            <text x="101.3" y="187" textAnchor="middle" fill="#52525B" fontSize="6.8" fontWeight="600">WEAK / UNDER</text>
+                            <text x="196" y="187" textAnchor="middle" fill="#A78BFA" fontSize="7" fontWeight="600">TEA-LIKE / CLEAN</text>
+                            <text x="290.6" y="187" textAnchor="middle" fill="#52525B" fontSize="6.8" fontWeight="600">WEAK / OVER</text>
+
+                            <text x="48" y="204" textAnchor="end" fill="#71717A" fontSize="8" fontFamily="JetBrains Mono, monospace">1.00%</text>
+                            <text x="48" y="170" textAnchor="end" fill="#71717A" fontSize="8" fontFamily="JetBrains Mono, monospace">1.15%</text>
+                            <text x="48" y="101" textAnchor="end" fill="#71717A" fontSize="8" fontFamily="JetBrains Mono, monospace">1.45%</text>
+                            <text x="48" y="22" textAnchor="end" fill="#71717A" fontSize="8" fontFamily="JetBrains Mono, monospace">1.80%</text>
+                            <text x="13" y="110" textAnchor="middle" fill="#A1A1AA" fontSize="8" fontWeight="600" transform="rotate(-90 13 110)">STRENGTH (TDS %)</text>
+
+                            <text x="54" y="216" textAnchor="middle" fill="#71717A" fontSize="8" fontFamily="JetBrains Mono, monospace">14%</text>
+                            <text x="148.67" y="216" textAnchor="middle" fill="#71717A" fontSize="8" fontFamily="JetBrains Mono, monospace">18%</text>
+                            <text x="196" y="216" textAnchor="middle" fill="#71717A" fontSize="8" fontFamily="JetBrains Mono, monospace">20%</text>
+                            <text x="243.33" y="216" textAnchor="middle" fill="#71717A" fontSize="8" fontFamily="JetBrains Mono, monospace">22%</text>
+                            <text x="338" y="216" textAnchor="middle" fill="#71717A" fontSize="8" fontFamily="JetBrains Mono, monospace">26%</text>
+                            <text x="196" y="234" textAnchor="middle" fill="#A1A1AA" fontSize="8" fontWeight="600">EXTRACTION YIELD (EY %)</text>
+
+                            <line x1={chartPlot.puckX} y1="18" x2={chartPlot.puckX} y2="202" stroke={model.zoneColor} strokeWidth="1" strokeOpacity="0.5" />
+                            <line x1="54" y1={chartPlot.puckY} x2="338" y2={chartPlot.puckY} stroke={model.zoneColor} strokeWidth="1" strokeOpacity="0.5" />
+
+                            <circle cx={chartPlot.puckX} cy={chartPlot.puckY} r="14" fill={model.zoneColor} fillOpacity="0.22" />
+                            <circle cx={chartPlot.puckX} cy={chartPlot.puckY} r="7" fill={model.zoneColor} stroke="#09090B" strokeWidth="2" />
+                          </g>
+                        </svg>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2.5 text-center font-mono">
+                      <div className="bg-zinc-950/70 border border-zinc-800/80 rounded-lg p-2.5">
+                        <span className="text-[10px] text-zinc-500 block">YIELD</span>
+                        <span className="text-sm font-semibold text-zinc-100">{model.estimatedEY.toFixed(1)}% EY</span>
+                      </div>
+                      <div className="bg-zinc-950/70 border border-zinc-800/80 rounded-lg p-2.5">
+                        <span className="text-[10px] text-zinc-500 block">STRENGTH</span>
+                        <span className="text-sm font-semibold text-[#E59875]">{model.estimatedTDS.toFixed(2)}% TDS</span>
+                      </div>
+                      <div className="bg-zinc-950/70 border border-zinc-800/80 rounded-lg p-2.5">
+                        <span className="text-[10px] text-zinc-500 block">GRIND</span>
+                        <span className="text-sm font-semibold text-zinc-100">{model.activeClicks} clicks</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ROW 4: POUR SCHEDULE */}
+                <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-zinc-800/80">
+                    <div>
+                      <h2 className="text-sm font-semibold text-zinc-100">{activeMethod.name}</h2>
+                      <p className="text-xs text-zinc-500 mt-0.5">{brewMath.dose}g coffee · {brewMath.totalWater}g water</p>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-xs font-mono text-zinc-300">
+                      <span>{model.activeClicks} clicks</span>
+                      <span className="text-zinc-700">·</span>
+                      <span>{model.activeTemp}°C</span>
+                      <span className="text-zinc-700">·</span>
+                      <span>~{model.formattedDrawdown}</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-zinc-800/80 text-[11px] font-mono text-zinc-500">
+                          <th className="py-2 pr-4 font-medium">Time</th>
+                          <th className="py-2 pr-4 font-medium">Phase</th>
+                          <th className="py-2 pr-4 font-medium">Add</th>
+                          <th className="py-2 pr-4 font-medium">Total</th>
+                          <th className="py-2 font-medium">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-800/50 text-xs">
+                      {model.pours.map((p, idx) => (
+                        <tr key={idx}>
+                          <td className="py-2.5 pr-4 font-mono text-[#E59875] whitespace-nowrap">{p.time}</td>
+                          <td className="py-2.5 pr-4 font-medium text-zinc-200 whitespace-nowrap">{p.label}</td>
+                          <td className="py-2.5 pr-4 font-mono text-zinc-400 whitespace-nowrap">{p.add > 0 ? `+${p.add}g` : '—'}</td>
+                          <td className="py-2.5 pr-4 font-mono font-semibold text-zinc-100 whitespace-nowrap">{p.cum}g</td>
+                          <td className="py-2.5 text-zinc-400">{p.action}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="mt-5 pt-4 border-t border-zinc-800/80">
+                  <button
+                    type="button"
+                    onClick={openBrewTimerScreen}
+                    className="w-full py-3.5 px-4 rounded-xl bg-[#C86D44] hover:bg-[#D47A52] text-zinc-950 font-semibold text-sm transition-colors flex items-center justify-center gap-2 shadow-lg"
+                  >
+                    <span>Let's brew!</span>
+                    <span>→</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* ==============================================================
+               SCREEN 3: GUIDED POUR-OVER BREW TIMER
+               ============================================================== */
+              <div className="space-y-6">
+                {/* Top Navigation & Audio Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-800/80">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTimerRunning(false);
+                        setStep(2);
+                      }}
+                      className="text-xs font-medium text-zinc-400 hover:text-zinc-100 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-lg shrink-0"
+                    >
+                      ← Sensory Lab
+                    </button>
+                    <div className="truncate">
+                      <span className="text-xs sm:text-sm font-medium text-zinc-100">{activeMethod.name}</span>
+                      <span className="text-xs text-zinc-500 ml-2">· {compositeBean.title}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !soundEnabled;
+                      setSoundEnabled(next);
+                      if (next) playChimeTone(880, 0.16);
+                    }}
+                    className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors ${
+                      soundEnabled
+                        ? 'bg-zinc-900 border-[#C86D44]/60 text-[#E59875]'
+                        : 'bg-zinc-950 border-zinc-800 text-zinc-500'
+                    }`}
+                  >
+                    {soundEnabled ? 'Chime On' : 'Chime Muted'}
+                  </button>
+                </div>
+
+                {/* Primary Live Timer & Active Pour Prompt */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  {/* Clock & Transport Controls (5 cols) */}
+                  <div className="lg:col-span-5 bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-6 flex flex-col items-center justify-between text-center">
+                    <div className="w-full flex items-center justify-between text-xs font-mono text-zinc-500">
+                      <span>ELAPSED</span>
+                      <span>TARGET {model.formattedDrawdown}</span>
+                    </div>
+
+                    <div className="my-8">
+                    <div className="text-8xl sm:text-9xl font-mono font-bold tracking-tight leading-none text-[#E59875]">
+                      {formatTimerClock(elapsedSec)}
+                    </div>
+                    <div className="mt-4 text-xs font-mono">
+                        {elapsedSec === 0 && !timerRunning ? (
+                          <span className="text-zinc-500">Tare scale with rinsed V60, then press Start</span>
+                        ) : elapsedSec >= model.activeDrawdownSec ? (
+                          <span className="text-emerald-400 font-semibold">Drawdown Target Reached · Swirl & Serve</span>
+                        ) : nextTimerStage ? (
+                          <span className="text-[#E59875]">
+                            Next pour ({nextTimerStage.label}) in{' '}
+                            <strong>{Math.max(0, nextTimerStage.startSec - elapsedSec)}s</strong>
+                          </span>
+                        ) : (
+                          <span className="text-emerald-400">
+                            Final drawdown · ~{Math.max(0, model.activeDrawdownSec - elapsedSec)}s remaining
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Overall Brew Progress Bar */}
+                    <div className="w-full mb-6">
+                      <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-[#C86D44] transition-all duration-300"
+                          style={{
+                            width: `${Math.min(100, Math.round((elapsedSec / Math.max(1, model.activeDrawdownSec)) * 100))}%`
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Start / Pause / Reset Buttons */}
+                    <div className="w-full grid grid-cols-3 gap-2.5">
+                      {!timerRunning ? (
+                        <button
+                          type="button"
+                          onClick={handleStartBrewTimer}
+                          className="col-span-2 py-3 rounded-lg bg-[#C86D44] hover:bg-[#D47A52] text-zinc-950 font-semibold text-sm transition-colors"
+                        >
+                          {elapsedSec === 0 ? 'Start Brew' : 'Resume'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setTimerRunning(false)}
+                          className="col-span-2 py-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold text-sm transition-colors"
+                        >
+                          Pause
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleResetBrewTimer}
+                        className="py-3 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-zinc-200 font-medium text-xs transition-colors"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Active Pour Stage Card + Next Up Preview (7 cols) */}
+                  <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+                    {activeTimerStage && (
+                      <div className="bg-zinc-900/70 border border-[#C86D44]/70 rounded-xl p-5 sm:p-6 space-y-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-mono uppercase tracking-wider text-[#C86D44]">
+                            {elapsedSec === 0 && !timerRunning
+                              ? `First Step · At ${activeTimerStage.time}`
+                              : `Active Step ${activeTimerStageIdx + 1} of ${timerSchedule.length} · ${activeTimerStage.time}`}
+                          </span>
+                          {nextTimerStage && Math.max(0, nextTimerStage.startSec - elapsedSec) <= 5 && timerRunning && (
+                            <span className="text-[11px] font-mono font-semibold bg-[#C86D44] text-zinc-950 px-2.5 py-0.5 rounded animate-pulse">
+                              POUR IN {Math.max(0, nextTimerStage.startSec - elapsedSec)}S
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-end justify-between gap-4">
+                          <div>
+                            <h3 className="text-xl sm:text-2xl font-semibold text-zinc-50">
+                              {activeTimerStage.label}
+                            </h3>
+                            <p className="text-xs sm:text-sm text-zinc-300 mt-1.5 leading-relaxed">
+                              {activeTimerStage.action}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-3 font-mono shrink-0">
+                            {activeTimerStage.add > 0 && (
+                              <div className="bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2 text-right">
+                                <span className="text-[10px] text-zinc-500 block">ADD</span>
+                                <span className="text-lg font-bold text-zinc-200">+{activeTimerStage.add}g</span>
+                              </div>
+                            )}
+                            <div className="bg-zinc-950 border border-[#C86D44]/50 rounded-lg px-4 py-2 text-right">
+                              <span className="text-[10px] text-[#C86D44] block">SCALE TARGET</span>
+                              <span className="text-2xl font-bold text-[#E59875]">{activeTimerStage.cum}g</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {timerRunning && (
+                          <div className="pt-1">
+                            <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-[#E59875] transition-all duration-300"
+                                style={{
+                                  width: `${Math.min(
+                                    100,
+                                    Math.max(
+                                      0,
+                                      Math.round(
+                                        ((elapsedSec - activeTimerStage.startSec) /
+                                          Math.max(1, activeTimerStage.endSec - activeTimerStage.startSec)) *
+                                          100
+                                      )
+                                    )
+                                  )}%`
+                                }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Next Pour Cue Banner */}
+                    {nextTimerStage ? (
+                      <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-4 flex items-center justify-between gap-4">
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-mono text-zinc-500">
+                            NEXT AT {nextTimerStage.time} (IN {Math.max(0, nextTimerStage.startSec - elapsedSec)}S)
+                          </div>
+                          <div className="text-sm font-semibold text-zinc-200 truncate mt-0.5">
+                            {nextTimerStage.label}
+                          </div>
+                          <div className="text-xs text-zinc-500 truncate">{nextTimerStage.action}</div>
+                        </div>
+                        <div className="font-mono text-right shrink-0">
+                          {nextTimerStage.add > 0 && (
+                            <span className="text-xs text-zinc-400 block">+{nextTimerStage.add}g</span>
+                          )}
+                          <span className="text-base font-semibold text-zinc-100">{nextTimerStage.cum}g</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-4 flex items-center justify-between gap-4">
+                        <div>
+                          <div className="text-[11px] font-mono text-zinc-500">FINAL PHASE</div>
+                          <div className="text-sm font-semibold text-zinc-200 mt-0.5">
+                            Drawdown to {brewMath.beverageYield} ml Cup Yield
+                          </div>
+                        </div>
+                        <span className="font-mono text-sm text-emerald-400">~{model.formattedDrawdown}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Full Interactive Step Checklist (Tap any step to jump timestamp) */}
+                <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-5">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-xs font-medium text-zinc-400">Pour Timeline</h3>
+                    <span className="text-[11px] text-zinc-500">Tap any step to jump</span>
+                  </div>
+                  <div className="space-y-2">
+                    {timerSchedule.map((st, idx) => {
+                      const isDone = elapsedSec >= st.endSec && idx < activeTimerStageIdx;
+                      const isCurrent = idx === activeTimerStageIdx && (timerRunning || elapsedSec > 0);
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setElapsedSec(st.startSec);
+                            lastCueRef.current = `start_${idx}`;
+                          }}
+                          className={`w-full text-left p-3 rounded-lg border transition-all flex items-center justify-between gap-3 ${
+                            isCurrent
+                              ? 'bg-zinc-900 border-[#C86D44]/80'
+                              : isDone
+                              ? 'bg-zinc-950/40 border-zinc-800/50 opacity-60'
+                              : 'bg-zinc-950/70 border-zinc-800/80 hover:border-zinc-700'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className={`font-mono text-xs px-2 py-0.5 rounded shrink-0 ${
+                                isCurrent
+                                  ? 'bg-[#C86D44] text-zinc-950 font-semibold'
+                                  : 'bg-zinc-900 text-zinc-400'
+                              }`}
+                            >
+                              {st.time}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-zinc-100 truncate">{st.label}</div>
+                              <div className="text-[11px] text-zinc-500 truncate">{st.action}</div>
+                            </div>
+                          </div>
+                          <div className="font-mono text-xs text-right shrink-0">
+                            {st.add > 0 && <span className="text-zinc-400 mr-2">+{st.add}g</span>}
+                            <span className="font-semibold text-zinc-100">{st.cum}g</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* CUSTOM RECIPE MODAL */}
+          {recipeModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 overflow-y-auto">
+              <div className="w-full max-w-xl bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-4 my-8">
+                <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+                  <h3 className="text-sm font-semibold text-zinc-100">{editingRecipeId ? 'Edit Recipe' : 'Save Custom Recipe'}</h3>
+                  <button type="button" onClick={() => setRecipeModalOpen(false)} className="text-zinc-500 hover:text-zinc-200 text-xs">✕</button>
+                </div>
+
+                <form onSubmit={handleSaveRecipe} className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] text-zinc-500 mb-1">Recipe Name</label>
+                      <input type="text" required value={recipeFormName} onChange={(e) => setRecipeFormName(e.target.value)} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-zinc-500 mb-1">Tag / Author</label>
+                      <input type="text" value={recipeFormAuthor} onChange={(e) => setRecipeFormAuthor(e.target.value)} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100" />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-5 gap-2">
+                    <div>
+                      <label className="block text-[10px] font-mono text-zinc-500 mb-1">Clicks</label>
+                      <input type="number" min="18" max="32" value={recipeFormClicks} onChange={(e) => setRecipeFormClicks(e.target.value)} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1.5 font-mono text-xs text-zinc-100" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-mono text-zinc-500 mb-1">Temp °C</label>
+                      <input type="number" min="82" max="100" value={recipeFormTemp} onChange={(e) => setRecipeFormTemp(e.target.value)} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1.5 font-mono text-xs text-zinc-100" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-mono text-zinc-500 mb-1">Ratio</label>
+                      <input type="number" step="0.1" min="12" max="20" value={recipeFormRatio} onChange={(e) => setRecipeFormRatio(e.target.value)} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1.5 font-mono text-xs text-zinc-100" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-mono text-zinc-500 mb-1">Agit %</label>
+                      <input type="number" min="10" max="100" value={recipeFormAgitation} onChange={(e) => setRecipeFormAgitation(e.target.value)} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1.5 font-mono text-xs text-zinc-100" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-mono text-zinc-500 mb-1">Sec</label>
+                      <input type="number" min="90" max="360" value={recipeFormDrawdown} onChange={(e) => setRecipeFormDrawdown(e.target.value)} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1.5 font-mono text-xs text-zinc-100" />
+                    </div>
+                  </div>
+
+                  <div className="bg-zinc-950 border border-zinc-800 rounded-lg p-3 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-zinc-400">Pour Steps (%)</span>
+                      <span className={`font-mono ${totalStepPct === 100 ? 'text-emerald-400' : 'text-amber-400'}`}>{totalStepPct}%</span>
+                    </div>
+                    <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                      {recipeFormSteps.map((st, idx) => (
+                        <div key={idx} className="grid grid-cols-12 gap-1.5 items-center text-xs">
+                          <input type="text" value={st.time} onChange={(e) => { const next = [...recipeFormSteps]; next[idx] = { ...next[idx], time: e.target.value }; setRecipeFormSteps(next); }} className="col-span-2 bg-zinc-900 border border-zinc-800 rounded px-2 py-1 font-mono text-zinc-200" />
+                          <input type="text" value={st.label} onChange={(e) => { const next = [...recipeFormSteps]; next[idx] = { ...next[idx], label: e.target.value }; setRecipeFormSteps(next); }} className="col-span-3 bg-zinc-900 border border-zinc-800 rounded px-2 py-1 text-zinc-200" />
+                          <input type="number" min="0" max="100" value={st.pct} onChange={(e) => { const next = [...recipeFormSteps]; next[idx] = { ...next[idx], pct: Number(e.target.value) }; setRecipeFormSteps(next); }} className="col-span-2 bg-zinc-900 border border-zinc-800 rounded px-2 py-1 font-mono text-zinc-200" />
+                          <input type="text" value={st.action} onChange={(e) => { const next = [...recipeFormSteps]; next[idx] = { ...next[idx], action: e.target.value }; setRecipeFormSteps(next); }} className="col-span-4 bg-zinc-900 border border-zinc-800 rounded px-2 py-1 text-zinc-300" />
+                          <button type="button" onClick={() => setRecipeFormSteps((prev) => prev.filter((_, i) => i !== idx))} disabled={recipeFormSteps.length <= 1} className="col-span-1 text-zinc-500 hover:text-rose-400 disabled:opacity-30">✕</button>
+                        </div>
+                      ))}
+                    </div>
+                    <button type="button" onClick={() => setRecipeFormSteps((prev) => [...prev, { time: '2:00', label: `Pour ${prev.length + 1}`, pct: 0, action: 'Spiral pour' }])} className="text-xs text-[#C86D44]">
+                      + Add Step
+                    </button>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button type="button" onClick={() => setRecipeModalOpen(false)} className="px-3.5 py-2 rounded-lg bg-zinc-950 text-zinc-400 text-xs">Cancel</button>
+                    <button type="submit" className="px-4 py-2 rounded-lg bg-[#C86D44] text-zinc-950 font-semibold text-xs">Save</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* LAB NOTES DRAWER */}
+          {drawerOpen && (
+            <div className="fixed inset-0 z-50 flex justify-end bg-black/75">
+              <div className="w-full max-w-md bg-zinc-900 border-l border-zinc-800 h-full flex flex-col justify-between p-5 overflow-y-auto">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+                    <h3 className="text-sm font-semibold text-zinc-100">Lab Notes & Rules</h3>
+                    <button type="button" onClick={() => setDrawerOpen(false)} className="text-zinc-500 hover:text-zinc-200 text-xs">✕</button>
+                  </div>
+
+                  <div className="space-y-2">
+                    {customNotes.map((note) => (
+                      <div key={note.id} className="bg-zinc-950 border border-zinc-800 rounded-lg p-3 flex items-start justify-between gap-2">
+                        <div className="space-y-1">
+                          <div className="text-xs font-medium text-[#C86D44]">{note.source}</div>
+                          <p className="text-xs text-zinc-400 leading-relaxed">{note.rule}</p>
+                        </div>
+                        <button type="button" onClick={() => setCustomNotes((prev) => prev.filter((n) => n.id !== note.id))} className="text-zinc-600 hover:text-rose-400 text-xs">✕</button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <form onSubmit={handleAddRule} className="bg-zinc-950 border border-zinc-800 rounded-lg p-3.5 space-y-2.5">
+                    <div className="text-xs font-medium text-zinc-300">New Calibration Rule</div>
+                    <input type="text" placeholder="Source" value={newRuleSource} onChange={(e) => setNewRuleSource(e.target.value)} className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-2.5 py-1.5 text-xs text-zinc-100" />
+                    <textarea rows={2} placeholder="Observation or rule..." value={newRuleText} onChange={(e) => setNewRuleText(e.target.value)} className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-2.5 py-1.5 text-xs text-zinc-100" />
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <label className="block text-[10px] text-zinc-500 mb-1">C40 Offset</label>
+                        <input type="number" min="-3" max="3" value={newRuleClickBias} onChange={(e) => setNewRuleClickBias(e.target.value)} className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-2.5 py-1 font-mono text-zinc-100" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-zinc-500 mb-1">Temp Offset (°C)</label>
+                        <input type="number" min="-4" max="4" value={newRuleTempBias} onChange={(e) => setNewRuleTempBias(e.target.value)} className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-2.5 py-1 font-mono text-zinc-100" />
+                      </div>
+                    </div>
+                    <button type="submit" className="w-full py-2 rounded-md bg-[#C86D44] text-zinc-950 font-semibold text-xs">Add Rule</button>
+                  </form>
+                </div>
+
+                <button type="button" onClick={() => setDrawerOpen(false)} className="mt-4 w-full py-2 rounded-lg bg-zinc-800 text-zinc-300 text-xs font-medium">Close</button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
