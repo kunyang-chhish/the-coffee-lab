@@ -2,20 +2,23 @@
 
 :root {
   color-scheme: dark;
-  --bg-obsidian: #070709;
-  --surface-carbon: #111216;
-  --surface-recessed: #0A0B0E;
-  --accent-primary: #E86F3A;
-  --accent-hover: #F47E4A;
-  --accent-active: #C25222;
-  --accent-highlight: #FF9466;
+  --bg-obsidian: #11100F;
+  --surface-carbon: #181615;
+  --surface-recessed: #141312;
+  --border-warm: rgba(255, 245, 235, 0.07);
+  --ink-primary: #F5F2EE;
+  --ink-muted: #A8A29E;
+  --accent-primary: #C86D44;
+  --accent-hover: #D97C52;
+  --accent-active: #B25B34;
+  --accent-highlight: #E59670;
 }
 
 html,
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  background-color: #070709;
-  color: #FAFAFA;
+  background-color: #11100F;
+  color: #F5F2EE;
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
@@ -27,24 +30,20 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Brushed-matte industrial surface with top-edge specular highlight */
+/* Warm Espresso-Charcoal Editorial Surface */
 .lab-card {
-  background: linear-gradient(180deg, rgba(22, 23, 28, 0.92) 0%, rgba(17, 18, 22, 0.96) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 12px 32px -16px rgba(0, 0, 0, 0.75);
+  background-color: #181615;
+  border: 1px solid rgba(255, 245, 235, 0.07);
+  box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.55);
 }
 
-/* Recessed OLED instrument bezel (Acaia Pearl inspired) */
+/* Calm Recessed Instrument Surface */
 .scale-bezel {
-  background: linear-gradient(180deg, #060709 0%, #0B0C10 100%);
-  box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.72),
-    0 1px 0 rgba(255, 255, 255, 0.05);
+  background-color: #141312;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-/* Hide native number spin buttons for custom vibrant terracotta stepper arrows */
+/* Hide native number spin buttons for custom stepper arrows */
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
@@ -55,79 +54,77 @@ input[type='number'] {
   -moz-appearance: textfield;
 }
 
-/* Precision Machined Range Sliders with Luminous Terracotta Progress Track */
+/* Minimalist Flat Studio Range Sliders (3px track + 12px matte #F5F2EE thumb, zero glow) */
 input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
   cursor: pointer;
-  height: 22px;
+  height: 20px;
+}
+
+input[type='range']:focus-visible {
+  outline: 1px solid rgba(200, 109, 68, 0.65);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 input[type='range']::-webkit-slider-runnable-track {
-  height: 5px;
+  height: 3px;
   border-radius: 999px;
   background: linear-gradient(
     to right,
-    #E86F3A 0%,
-    #FF9466 var(--range-pct, 0%),
-    #22242C var(--range-pct, 0%),
-    #22242C 100%
+    #C86D44 0%,
+    #C86D44 var(--range-pct, 0%),
+    #262321 var(--range-pct, 0%),
+    #262321 100%
   );
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.65);
+  box-shadow: none;
 }
 
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  height: 18px;
-  width: 18px;
+  height: 12px;
+  width: 12px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #FFB18E 0%, #E86F3A 55%, #C25222 100%);
-  border: 2px solid #070709;
-  margin-top: -6.5px;
-  box-shadow:
-    0 0 0 1px rgba(232, 111, 58, 0.75),
-    0 0 14px rgba(232, 111, 58, 0.45);
-  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease;
+  background: #F5F2EE;
+  border: none;
+  margin-top: -4.5px;
+  box-shadow: none;
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 input[type='range']:hover::-webkit-slider-thumb {
-  box-shadow:
-    0 0 0 1px rgba(255, 148, 102, 0.9),
-    0 0 18px rgba(232, 111, 58, 0.65);
-  transform: scale(1.06);
+  transform: scale(1.15);
+  box-shadow: none;
 }
 
 input[type='range']::-webkit-slider-thumb:active {
-  transform: scale(1.18);
-  box-shadow:
-    0 0 0 2px rgba(255, 148, 102, 0.9),
-    0 0 22px rgba(232, 111, 58, 0.8);
+  transform: scale(1.22);
+  box-shadow: none;
 }
 
 input[type='range']::-moz-range-track {
-  height: 5px;
+  height: 3px;
   border-radius: 999px;
-  background: #22242C;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.65);
+  background: #262321;
+  box-shadow: none;
 }
 
 input[type='range']::-moz-range-progress {
-  height: 5px;
+  height: 3px;
   border-radius: 999px;
-  background: linear-gradient(to right, #E86F3A, #FF9466);
+  background: #C86D44;
 }
 
 input[type='range']::-moz-range-thumb {
-  height: 18px;
-  width: 18px;
+  height: 12px;
+  width: 12px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #FFB18E 0%, #E86F3A 55%, #C25222 100%);
-  border: 2px solid #070709;
-  box-shadow:
-    0 0 0 1px rgba(232, 111, 58, 0.75),
-    0 0 14px rgba(232, 111, 58, 0.45);
+  background: #F5F2EE;
+  border: none;
+  box-shadow: none;
   transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -205,13 +202,13 @@ input[type='range']::-moz-range-thumb {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272A;
+  background: #2C2825;
   border-radius: 999px;
 }
 
 .dropdown-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(232, 111, 58, 0.35) #14151A;
+  scrollbar-color: rgba(200, 109, 68, 0.35) #141312;
 }
 
 .dropdown-scroll::-webkit-scrollbar {
@@ -219,16 +216,16 @@ input[type='range']::-moz-range-thumb {
 }
 
 .dropdown-scroll::-webkit-scrollbar-track {
-  background: #14151A;
+  background: #141312;
 }
 
 .dropdown-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 245, 235, 0.12);
   border-radius: 999px;
 }
 
 .dropdown-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(232, 111, 58, 0.55);
+  background: rgba(200, 109, 68, 0.55);
 }
 
 .no-scrollbar {

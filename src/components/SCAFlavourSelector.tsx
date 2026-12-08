@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
 
 export interface SCAFlavourSubItem {
@@ -251,34 +251,35 @@ export const SCAFlavourSelector: React.FC<SCAFlavourSelectorProps> = ({
         <span className="text-[10px] text-zinc-500">Tap a category to browse notes</span>
       </div>
 
-      {/* Tier 1: Always Visible — 9 Solid Color-Filled SCA Category Buttons */}
-      <div className="flex flex-wrap gap-1.5">
+      {/* Tier 1: Always Visible — 9 Solid Color-Filled SCA Category Tiles (Symmetrical 3 × 3 Grid) */}
+      <div className="grid grid-cols-3 gap-2">
         {SCA_FLAVOUR_WHEEL.map((cat) => {
           const isExpanded = expandedCategoryId === cat.id;
 
           return (
-            <button
+            <motion.button
               key={cat.id}
               type="button"
+              whileTap={{ scale: 0.97 }}
               aria-expanded={isExpanded}
               onClick={() => handleCategoryBrowse(cat)}
               style={{
                 backgroundColor: cat.bgColor,
                 color: cat.textColor,
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all active:scale-[0.97] whitespace-nowrap ${
+              className={`w-full h-10 flex items-center justify-between gap-1.5 px-3 rounded-lg text-xs font-semibold leading-tight text-left transition-opacity ${
                 isExpanded
                   ? 'opacity-100 ring-2 ring-white/80 shadow-md'
                   : 'opacity-80 hover:opacity-95'
               }`}
             >
-              <span>{cat.label}</span>
+              <span className="min-w-0">{cat.label}</span>
               <ChevronDown
-                className={`w-3 h-3 transition-transform duration-200 ${
+                className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
                   isExpanded ? 'rotate-180' : ''
                 }`}
               />
-            </button>
+            </motion.button>
           );
         })}
       </div>
@@ -288,10 +289,10 @@ export const SCAFlavourSelector: React.FC<SCAFlavourSelectorProps> = ({
         {expandedCategory && (
           <motion.div
             key={`sca-tray-${expandedCategory.id}`}
-            initial={{ opacity: 0, height: 0, y: -4 }}
-            animate={{ opacity: 1, height: 'auto', y: 0 }}
-            exit={{ opacity: 0, height: 0, y: -4 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className="overflow-hidden"
           >
             <div className="rounded-2xl bg-[#09090B]/95 border border-zinc-800 p-3 space-y-2.5">

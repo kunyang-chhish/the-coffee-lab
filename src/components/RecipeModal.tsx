@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { CustomRecipe, CustomRecipeStep } from '../types/coffee';
 
 export interface RecipeFormDefaults {
@@ -60,18 +61,16 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
     [steps],
   );
 
-  if (!isOpen || !defaults) return null;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!defaults || !name.trim()) return;
     const recipeId = defaults.id || `custom_${Date.now()}`;
     onSave({
       id: recipeId,
       name: name.trim(),
       author: author.trim() || 'Personal',
       notes: notes.trim(),
-      clicks: Math.max(15, Math.min(32, Number(clicks) || 21)),
+      clicks: Math.max(15, Math.min(35, Number(clicks) || 21)),
       temp: Math.max(82, Math.min(100, Number(temp) || 94)),
       ratio: Math.max(12, Math.min(20, Number(ratio) || 16.0)),
       agitation: Math.max(10, Math.min(100, Number(agitation) || 60)),
@@ -82,27 +81,39 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-xl lab-card rounded-2xl p-5 sm:p-6 space-y-4 my-8"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-          <h3 className="text-sm font-semibold text-zinc-100">
-            {defaults.id ? 'Edit Recipe' : 'Save Custom Recipe'}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="text-zinc-400 hover:text-zinc-100 text-xs px-1.5 py-1"
+    <AnimatePresence>
+      {isOpen && defaults && (
+        <motion.div
+          key="recipe-modal-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto"
+          onClick={onClose}
+        >
+          <motion.div
+            key="recipe-modal-panel"
+            initial={{ opacity: 0, y: 18, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 14, scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+            className="w-full max-w-xl lab-card rounded-2xl p-5 sm:p-6 space-y-4 my-8"
+            onClick={(e) => e.stopPropagation()}
           >
-            ✕
-          </button>
-        </div>
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <h3 className="text-sm font-semibold text-zinc-100">
+                {defaults.id ? 'Edit Recipe' : 'Save Custom Recipe'}
+              </h3>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close modal"
+                className="text-zinc-400 hover:text-zinc-100 text-xs px-1.5 py-1"
+              >
+                ✕
+              </button>
+            </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -144,7 +155,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
               <input
                 type="number"
                 min="15"
-                max="32"
+                max="35"
                 value={clicks}
                 onChange={(e) => setClicks(Number(e.target.value))}
                 className="w-full scale-bezel border border-white/[0.08] rounded-lg px-2 py-1.5 font-mono text-xs text-zinc-100 focus:outline-none focus:border-[#E86F3A]"
@@ -284,22 +295,26 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.97 }}
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-[#070709] border border-white/[0.08] text-zinc-300 hover:text-zinc-100 active:scale-[0.98] text-xs font-medium transition-all"
+              className="px-4 py-2 rounded-xl bg-[#070709] border border-white/[0.08] text-zinc-300 hover:text-zinc-100 text-xs font-medium transition-colors"
             >
               Cancel
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] active:scale-[0.98] text-[#070709] font-semibold text-xs transition-all shadow-[0_0_20px_rgba(232,111,58,0.28)]"
+              whileTap={{ scale: 0.97 }}
+              className="px-4 py-2 rounded-xl bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] text-[#070709] font-semibold text-xs transition-colors shadow-[0_0_20px_rgba(232,111,58,0.28)]"
             >
               Save Recipe
-            </button>
+            </motion.button>
           </div>
         </form>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

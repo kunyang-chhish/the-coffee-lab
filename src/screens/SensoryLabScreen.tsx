@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, Plus, Volume2, VolumeX } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Minus, ChevronDown, Plus, Volume2, VolumeX } from 'lucide-react';
 import { BUILTIN_BREW_METHODS } from '../data/brewMethods';
 import type {
   BrewMath,
@@ -14,6 +14,7 @@ import type {
   SensoryTarget,
 } from '../types/coffee';
 import { AppDropdown, type AppDropdownGroup } from '../components/AppDropdown';
+import { CupCalibrationVisual } from '../components/CupCalibrationVisual';
 import { SCAControlChart } from '../components/SCAControlChart';
 import { SensoryRadarChart } from '../components/SensoryRadarChart';
 import { TerracottaStepper } from '../components/TerracottaStepper';
@@ -63,102 +64,6 @@ interface SensoryLabScreenProps {
   onToggleSound: () => void;
   onLaunchBrewTimer: () => void;
 }
-
-/** Semicircular SVG Precision Instrument Arc Gauge for the 2x2 Grid */
-const InstrumentArcGauge: React.FC<{
-  pct: number;
-  valueText: string;
-  unitText: string;
-  subText?: string;
-  highlight?: boolean;
-}> = ({ pct, valueText, unitText, subText, highlight = false }) => {
-  const clamped = Math.max(0, Math.min(100, pct));
-  const r = 42;
-  const cx = 56;
-  const cy = 54;
-  // 220-degree sweep from 160deg to 380deg (open at bottom)
-  const startAngle = 160;
-  const sweep = 220;
-  const rad = (deg: number) => (deg * Math.PI) / 180;
-  const arcPoint = (deg: number) => ({
-    x: cx + r * Math.cos(rad(deg)),
-    y: cy + r * Math.sin(rad(deg)),
-  });
-
-  const start = arcPoint(startAngle);
-  const end = arcPoint(startAngle + sweep);
-  const trackD = `M ${start.x} ${start.y} A ${r} ${r} 0 1 1 ${end.x} ${end.y}`;
-  const arcLength = (sweep / 360) * 2 * Math.PI * r;
-  const dashOffset = arcLength * (1 - clamped / 100);
-
-  return (
-    <div className="relative w-full max-w-[132px] mx-auto aspect-[112/86] flex items-center justify-center">
-      <svg viewBox="0 0 112 86" className="w-full h-full block" aria-hidden="true">
-        {/* Tick marks around outer arc */}
-        {Array.from({ length: 11 }).map((_, idx) => {
-          const deg = startAngle + (idx / 10) * sweep;
-          const inner = { x: cx + 47 * Math.cos(rad(deg)), y: cy + 47 * Math.sin(rad(deg)) };
-          const outer = { x: cx + 50.5 * Math.cos(rad(deg)), y: cy + 50.5 * Math.sin(rad(deg)) };
-          const lit = (idx / 10) * 100 <= clamped + 1;
-          return (
-            <line
-              key={idx}
-              x1={inner.x}
-              y1={inner.y}
-              x2={outer.x}
-              y2={outer.y}
-              stroke={lit ? '#FF9466' : 'rgba(255,255,255,0.14)'}
-              strokeWidth={idx % 5 === 0 ? 1.6 : 1}
-              strokeLinecap="round"
-            />
-          );
-        })}
-
-        {/* Recessed Track */}
-        <path
-          d={trackD}
-          fill="none"
-          stroke="rgba(255,255,255,0.09)"
-          strokeWidth="5.5"
-          strokeLinecap="round"
-        />
-
-        {/* Active Luminous Terracotta Arc */}
-        <path
-          d={trackD}
-          fill="none"
-          stroke={highlight ? '#FF9466' : '#E86F3A'}
-          strokeWidth="5.5"
-          strokeLinecap="round"
-          strokeDasharray={arcLength}
-          strokeDashoffset={dashOffset}
-          style={{ transition: 'stroke-dashoffset 0.16s cubic-bezier(0.16, 1, 0.3, 1)' }}
-        />
-      </svg>
-
-      {/* Centered Numeric Readout */}
-      <div className="absolute inset-0 flex flex-col items-center justify-end pb-2 text-center pointer-events-none">
-        <div className="flex items-baseline justify-center gap-0.5 leading-none">
-          <span
-            className={`text-xl sm:text-2xl font-mono font-bold tracking-tight ${
-              highlight
-                ? 'text-[#FF9466] drop-shadow-[0_0_12px_rgba(255,148,102,0.38)]'
-                : 'text-zinc-100'
-            }`}
-          >
-            {valueText}
-          </span>
-          {unitText && <span className="text-[10px] font-mono text-zinc-400">{unitText}</span>}
-        </div>
-        {subText && (
-          <span className="text-[10px] font-mono text-zinc-500 mt-0.5 leading-none">
-            {subText}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-};
 
 export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
   compositeBean,
@@ -210,12 +115,20 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleSolveChartParameters = useCallback(
-    (solved: { ratio: number; temp: number; clicks: number }) => {
+    (solved: { ratio: number; temp: number; clicks: number; agitation: number }) => {
       onApplyRatioChange(solved.ratio);
       onChangeTempOverride(solved.temp);
       onChangeClickOverride(solved.clicks);
+      onChangeAgitationOverride(solved.agitation);
+      onChangeDrawdownOverride(null);
     },
-    [onApplyRatioChange, onChangeTempOverride, onChangeClickOverride],
+    [
+      onApplyRatioChange,
+      onChangeTempOverride,
+      onChangeClickOverride,
+      onChangeAgitationOverride,
+      onChangeDrawdownOverride,
+    ],
   );
 
   const recipeGroups = useMemo<AppDropdownGroup[]>(() => {
@@ -252,7 +165,7 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
   );
 
   const ratioPct = ((brewMath.ratio - 12.0) / 8.0) * 100;
-  const clicksPct = ((model.activeClicks - 15) / 17) * 100;
+  const clicksPct = ((model.activeClicks - 15) / 20) * 100;
   const particleZone = getC40ParticleZone(model.activeClicks);
   const tempPct = ((model.activeTemp - 82) / 18) * 100;
   const agitationPct = ((model.activeAgitation - 10) / 90) * 100;
@@ -284,7 +197,7 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
         </button>
       </div>
 
-      {/* 1. COMPACT ACAIA-STYLE HORIZONTAL DIGITAL SCALE BAR + RATIO */}
+      {/* 1. COMPACT ACAIA-STYLE HORIZONTAL DIGITAL SCALE BAR + CUP CALIBRATION RATIO */}
       <section className="lab-card rounded-2xl overflow-hidden">
         <div className="scale-bezel p-2 sm:p-2.5 grid grid-cols-3 gap-2">
           {/* DOSE (g) */}
@@ -295,18 +208,25 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
                 onChangeCalcMode('dose');
               }
             }}
-            className={`rounded-xl p-2.5 sm:p-3.5 cursor-pointer transition-all ${
+            className={`relative rounded-xl p-2.5 sm:p-3.5 cursor-pointer transition-colors border ${
               calcMode === 'dose'
-                ? 'bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466]'
-                : 'bg-[#111216]/80 border border-white/[0.06] hover:border-white/[0.14]'
+                ? 'border-transparent text-[#FF9466]'
+                : 'bg-[#111216]/80 border-white/[0.06] hover:border-white/[0.14]'
             }`}
           >
-            <div className="text-[9px] sm:text-[10px] font-mono tracking-wider text-zinc-400 mb-1 flex items-center justify-between">
+            {calcMode === 'dose' && (
+              <motion.div
+                layoutId="lab-calc-mode-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] pointer-events-none"
+              />
+            )}
+            <div className="relative z-10 text-[9px] sm:text-[10px] font-mono tracking-wider text-zinc-400 mb-1 flex items-center justify-between">
               <span className={calcMode === 'dose' ? 'text-[#FF9466] font-semibold' : ''}>
                 DOSE (g)
               </span>
             </div>
-            <div className="flex items-center justify-between gap-1.5">
+            <div className="relative z-10 flex items-center justify-between gap-1.5">
               <div className="min-w-0 flex-1">
                 {calcMode === 'dose' ? (
                   <input
@@ -341,18 +261,25 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
                 onChangeCalcMode('water');
               }
             }}
-            className={`rounded-xl p-2.5 sm:p-3.5 cursor-pointer transition-all ${
+            className={`relative rounded-xl p-2.5 sm:p-3.5 cursor-pointer transition-colors border ${
               calcMode === 'water'
-                ? 'bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466]'
-                : 'bg-[#111216]/80 border border-white/[0.06] hover:border-white/[0.14]'
+                ? 'border-transparent text-[#FF9466]'
+                : 'bg-[#111216]/80 border-white/[0.06] hover:border-white/[0.14]'
             }`}
           >
-            <div className="text-[9px] sm:text-[10px] font-mono tracking-wider text-zinc-400 mb-1 flex items-center justify-between">
+            {calcMode === 'water' && (
+              <motion.div
+                layoutId="lab-calc-mode-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] pointer-events-none"
+              />
+            )}
+            <div className="relative z-10 text-[9px] sm:text-[10px] font-mono tracking-wider text-zinc-400 mb-1 flex items-center justify-between">
               <span className={calcMode === 'water' ? 'text-[#FF9466] font-semibold' : ''}>
                 WATER (g)
               </span>
             </div>
-            <div className="flex items-center justify-between gap-1.5">
+            <div className="relative z-10 flex items-center justify-between gap-1.5">
               <div className="min-w-0 flex-1">
                 {calcMode === 'water' ? (
                   <input
@@ -389,18 +316,25 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
                 onChangeCalcMode('yield');
               }
             }}
-            className={`rounded-xl p-2.5 sm:p-3.5 cursor-pointer transition-all ${
+            className={`relative rounded-xl p-2.5 sm:p-3.5 cursor-pointer transition-colors border ${
               calcMode === 'yield'
-                ? 'bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466]'
-                : 'bg-[#111216]/80 border border-white/[0.06] hover:border-white/[0.14]'
+                ? 'border-transparent text-[#FF9466]'
+                : 'bg-[#111216]/80 border-white/[0.06] hover:border-white/[0.14]'
             }`}
           >
-            <div className="text-[9px] sm:text-[10px] font-mono tracking-wider text-zinc-400 mb-1 flex items-center justify-between">
+            {calcMode === 'yield' && (
+              <motion.div
+                layoutId="lab-calc-mode-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] pointer-events-none"
+              />
+            )}
+            <div className="relative z-10 text-[9px] sm:text-[10px] font-mono tracking-wider text-zinc-400 mb-1 flex items-center justify-between">
               <span className={calcMode === 'yield' ? 'text-[#FF9466] font-semibold' : ''}>
                 YIELD (ml)
               </span>
             </div>
-            <div className="flex items-center justify-between gap-1.5">
+            <div className="relative z-10 flex items-center justify-between gap-1.5">
               <div className="min-w-0 flex-1">
                 {calcMode === 'yield' ? (
                   <input
@@ -430,41 +364,50 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
           </div>
         </div>
 
-        {/* Integrated Compact Brew Ratio Strip */}
-        <div className="px-4 py-3 border-t border-white/[0.08] space-y-1.5">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-mono text-zinc-400">
-              RATIO <strong className="text-[#FF9466] ml-1">1:{brewMath.ratio.toFixed(1)}</strong>
-              <span className="text-zinc-500 ml-2">({brewMath.gramsPerLitre} g/L)</span>
-            </span>
-            <div className="flex items-center gap-1.5 font-mono text-[10px] text-zinc-500">
-              {[15.0, 16.0, 16.7, 18.0].map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => onApplyRatioChange(r)}
-                  className={`px-2 py-0.5 rounded-lg transition-all ${
-                    Math.abs(brewMath.ratio - r) < 0.05
-                      ? 'bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466] font-semibold'
-                      : 'bg-[#111216]/80 border border-white/[0.06] hover:border-white/[0.14] text-zinc-400 hover:text-zinc-100'
-                  }`}
-                >
-                  :{r}
-                </button>
-              ))}
-            </div>
-          </div>
-          <input
-            type="range"
-            min="12.0"
-            max="20.0"
-            step="0.1"
-            aria-label="Brew Ratio"
-            value={brewMath.ratio}
-            style={{ '--range-pct': `${ratioPct}%` } as React.CSSProperties}
-            onChange={(e) => onApplyRatioChange(parseFloat(e.target.value))}
-            className="w-full"
+        {/* Integrated Compact Brew Ratio Strip + Animated Cup Calibration Glass Server */}
+        <div className="px-4 py-3 border-t border-white/[0.08] flex items-center gap-3.5">
+          <CupCalibrationVisual
+            ratio={brewMath.ratio}
+            estimatedTDS={model.estimatedTDS}
+            kettleTemp={model.activeTemp}
+            beverageYield={brewMath.beverageYield}
           />
+          <div className="flex-1 min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-mono text-zinc-400">
+                RATIO <strong className="text-[#FF9466] ml-1">1:{brewMath.ratio.toFixed(1)}</strong>
+                <span className="text-zinc-500 ml-2">({brewMath.gramsPerLitre} g/L)</span>
+              </span>
+              <div className="flex items-center gap-1.5 font-mono text-[10px] text-zinc-500">
+                {[15.0, 16.0, 16.7, 18.0].map((r) => (
+                  <motion.button
+                    key={r}
+                    type="button"
+                    whileTap={{ scale: 0.94 }}
+                    onClick={() => onApplyRatioChange(r)}
+                    className={`px-2 py-0.5 rounded-lg transition-colors ${
+                      Math.abs(brewMath.ratio - r) < 0.05
+                        ? 'bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466] font-semibold'
+                        : 'bg-[#111216]/80 border border-white/[0.06] hover:border-white/[0.14] text-zinc-400 hover:text-zinc-100'
+                    }`}
+                  >
+                    :{r}
+                  </motion.button>
+                ))}
+              </div>
+            </div>
+            <input
+              type="range"
+              min="12.0"
+              max="20.0"
+              step="0.1"
+              aria-label="Brew Ratio"
+              value={brewMath.ratio}
+              style={{ '--range-pct': `${ratioPct}%` } as React.CSSProperties}
+              onChange={(e) => onApplyRatioChange(parseFloat(e.target.value))}
+              className="w-full"
+            />
+          </div>
         </div>
       </section>
 
@@ -473,28 +416,33 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Segmented Toggle — SCA Map First & Default */}
           <div className="inline-flex bg-[#070709] p-1 rounded-xl border border-white/[0.08] shadow-[inset_0_1px_3px_rgba(0,0,0,0.55)]">
-            <button
-              type="button"
-              onClick={() => setHeroView('chart')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all active:scale-[0.98] border ${
-                heroView === 'chart'
-                  ? 'bg-[#E86F3A]/15 backdrop-blur-md border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466] font-semibold'
-                  : 'border-transparent text-zinc-400 hover:text-zinc-100'
-              }`}
-            >
-              SCA Map
-            </button>
-            <button
-              type="button"
-              onClick={() => setHeroView('radar')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all active:scale-[0.98] border ${
-                heroView === 'radar'
-                  ? 'bg-[#E86F3A]/15 backdrop-blur-md border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466] font-semibold'
-                  : 'border-transparent text-zinc-400 hover:text-zinc-100'
-              }`}
-            >
-              Sensory Radar
-            </button>
+            {(
+              [
+                { id: 'chart', label: 'SCA Map' },
+                { id: 'radar', label: 'Sensory Radar' },
+              ] as const
+            ).map((opt) => {
+              const isActive = heroView === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setHeroView(opt.id)}
+                  className={`relative px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                    isActive ? 'text-[#FF9466] font-semibold' : 'text-zinc-400 hover:text-zinc-100'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.div
+                      layoutId="lab-hero-view-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] pointer-events-none"
+                    />
+                  )}
+                  <span className="relative z-10">{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex items-center gap-2 font-mono text-xs">
@@ -523,6 +471,7 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
                 zoneLabel={model.zoneLabel}
                 zoneColor={model.zoneColor}
                 brewRatio={brewMath.ratio}
+                solveContext={model.solveContext}
                 onSolveParameters={handleSolveChartParameters}
               />
 
@@ -621,206 +570,246 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
         </AnimatePresence>
       </section>
 
-      {/* 3. TIGHT 2x2 SQUARE INSTRUMENT GAUGE GRID */}
-      <section className="grid grid-cols-2 gap-3 sm:gap-4">
-        {/* Gauge 1: Comandante C40 (Clicks) */}
-        <div className="lab-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between space-y-2">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] font-medium text-zinc-300 truncate">C40 Clicks</span>
+      {/* 3. COMPACT EDITORIAL EXTRACTION PARAMETERS (2x2 TYPOGRAPHIC STUDIO GRID) */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* Card 1: Comandante C40 */}
+        <div className="lab-card rounded-2xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#A8A29E]">Comandante C40</span>
             {clickOverride !== null && (
               <button
                 type="button"
                 onClick={() => onChangeClickOverride(null)}
-                className="px-1.5 py-0.5 rounded-full text-[9px] font-mono bg-[#E86F3A]/15 border border-[#E86F3A]/45 text-[#FF9466]"
+                className="text-[11px] font-medium text-[#C86D44] hover:text-[#F5F2EE] transition-colors"
               >
                 Auto
               </button>
             )}
           </div>
 
-          <InstrumentArcGauge
-            pct={clicksPct}
-            valueText={String(model.activeClicks)}
-            unitText="c"
-            subText={`${model.approxMicrons} µm`}
-            highlight
-          />
-
-          <div className="flex justify-center">
-            <span
-              className={`px-2 py-0.5 rounded-md border text-[9px] font-mono font-medium whitespace-nowrap ${particleZone.toneClass}`}
-            >
-              {particleZone.label}
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="text-2xl font-mono font-semibold tracking-tight text-[#F5F2EE] leading-none">
+                {model.activeClicks}
+              </span>
+              <span className="text-xs font-mono text-[#A8A29E]">clicks</span>
+            </div>
+            <span className="text-xs font-mono text-[#A8A29E] truncate">
+              {model.approxMicrons} µm · {particleZone.label.split(' · ')[0]}
             </span>
           </div>
 
-          <input
-            type="range"
-            min="15"
-            max="32"
-            step="1"
-            aria-label="Comandante C40 Clicks"
-            value={model.activeClicks}
-            style={{ '--range-pct': `${clicksPct}%` } as React.CSSProperties}
-            onChange={(e) => onChangeClickOverride(Number(e.target.value))}
-            className="w-full"
-          />
-
-          <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
-            <button
+          <div className="flex items-center gap-2.5 pt-0.5">
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.94 }}
               onClick={() => onChangeClickOverride(Math.max(15, model.activeClicks - 1))}
-              className="py-1 rounded-lg bg-[#090A0D] border border-white/[0.08] text-zinc-300 hover:border-[#E86F3A]/45 active:scale-[0.96] transition-all"
+              aria-label="Finer (decrease C40 clicks)"
+              title="Finer"
+              className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
             >
-              Finer
-            </button>
-            <button
+              <Minus className="w-3.5 h-3.5" />
+            </motion.button>
+            <input
+              type="range"
+              min="15"
+              max="35"
+              step="1"
+              aria-label="Comandante C40 Clicks"
+              value={model.activeClicks}
+              style={{ '--range-pct': `${clicksPct}%` } as React.CSSProperties}
+              onChange={(e) => onChangeClickOverride(Number(e.target.value))}
+              className="flex-1 w-full"
+            />
+            <motion.button
               type="button"
-              onClick={() => onChangeClickOverride(Math.min(32, model.activeClicks + 1))}
-              className="py-1 rounded-lg bg-[#090A0D] border border-white/[0.08] text-zinc-300 hover:border-[#E86F3A]/45 active:scale-[0.96] transition-all"
+              whileTap={{ scale: 0.94 }}
+              onClick={() => onChangeClickOverride(Math.min(35, model.activeClicks + 1))}
+              aria-label="Coarser (increase C40 clicks)"
+              title="Coarser"
+              className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
             >
-              Coarser
-            </button>
+              <Plus className="w-3.5 h-3.5" />
+            </motion.button>
           </div>
         </div>
 
-        {/* Gauge 2: Kettle Temp (°C) */}
-        <div className="lab-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between space-y-2">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] font-medium text-zinc-300 truncate">Kettle Temp</span>
+        {/* Card 2: Kettle Temp */}
+        <div className="lab-card rounded-2xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#A8A29E]">Kettle Temp</span>
             {tempOverride !== null && (
               <button
                 type="button"
                 onClick={() => onChangeTempOverride(null)}
-                className="px-1.5 py-0.5 rounded-full text-[9px] font-mono bg-[#E86F3A]/15 border border-[#E86F3A]/45 text-[#FF9466]"
+                className="text-[11px] font-medium text-[#C86D44] hover:text-[#F5F2EE] transition-colors"
               >
                 Auto
               </button>
             )}
           </div>
 
-          <InstrumentArcGauge
-            pct={tempPct}
-            valueText={String(model.activeTemp)}
-            unitText="°C"
-            subText="82–100°C"
-          />
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-0.5 min-w-0">
+              <span className="text-2xl font-mono font-semibold tracking-tight text-[#F5F2EE] leading-none">
+                {model.activeTemp}°C
+              </span>
+            </div>
+            <span className="text-xs font-mono text-[#A8A29E] whitespace-nowrap">82–100°C</span>
+          </div>
 
-          <input
-            type="range"
-            min="82"
-            max="100"
-            step="1"
-            aria-label="Kettle Temperature"
-            value={model.activeTemp}
-            style={{ '--range-pct': `${tempPct}%` } as React.CSSProperties}
-            onChange={(e) => onChangeTempOverride(Number(e.target.value))}
-            className="w-full"
-          />
-
-          <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
-            <button
+          <div className="flex items-center gap-2.5 pt-0.5">
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.94 }}
               onClick={() => onChangeTempOverride(Math.max(82, model.activeTemp - 1))}
-              className="py-1 rounded-lg bg-[#090A0D] border border-white/[0.08] text-zinc-300 hover:border-[#E86F3A]/45 active:scale-[0.96] transition-all"
+              aria-label="Decrease kettle temperature by 1 degree"
+              className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
             >
-              -1°C
-            </button>
-            <button
+              <Minus className="w-3.5 h-3.5" />
+            </motion.button>
+            <input
+              type="range"
+              min="82"
+              max="100"
+              step="1"
+              aria-label="Kettle Temperature"
+              value={model.activeTemp}
+              style={{ '--range-pct': `${tempPct}%` } as React.CSSProperties}
+              onChange={(e) => onChangeTempOverride(Number(e.target.value))}
+              className="flex-1 w-full"
+            />
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.94 }}
               onClick={() => onChangeTempOverride(Math.min(100, model.activeTemp + 1))}
-              className="py-1 rounded-lg bg-[#090A0D] border border-white/[0.08] text-zinc-300 hover:border-[#E86F3A]/45 active:scale-[0.96] transition-all"
+              aria-label="Increase kettle temperature by 1 degree"
+              className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
             >
-              +1°C
-            </button>
+              <Plus className="w-3.5 h-3.5" />
+            </motion.button>
           </div>
         </div>
 
-        {/* Gauge 3: Agitation (%) */}
-        <div className="lab-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between space-y-2">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] font-medium text-zinc-300 truncate">Agitation</span>
+        {/* Card 3: Agitation */}
+        <div className="lab-card rounded-2xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#A8A29E]">Agitation</span>
             {agitationOverride !== null && (
               <button
                 type="button"
                 onClick={() => onChangeAgitationOverride(null)}
-                className="px-1.5 py-0.5 rounded-full text-[9px] font-mono bg-[#E86F3A]/15 border border-[#E86F3A]/45 text-[#FF9466]"
+                className="text-[11px] font-medium text-[#C86D44] hover:text-[#F5F2EE] transition-colors"
               >
                 Auto
               </button>
             )}
           </div>
 
-          <InstrumentArcGauge
-            pct={agitationPct}
-            valueText={String(model.activeAgitation)}
-            unitText="%"
-            subText={
-              model.activeAgitation < 35
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-mono font-semibold tracking-tight text-[#F5F2EE] leading-none">
+              {model.activeAgitation}%
+            </span>
+            <span className="text-xs font-mono text-[#A8A29E] whitespace-nowrap">
+              {model.activeAgitation < 35
                 ? 'Gentle'
                 : model.activeAgitation <= 70
                 ? 'Swirl'
-                : 'Vortex'
-            }
-          />
+                : 'Vortex'}
+            </span>
+          </div>
 
-          <input
-            type="range"
-            min="10"
-            max="100"
-            step="2"
-            aria-label="Agitation Percentage"
-            value={model.activeAgitation}
-            style={{ '--range-pct': `${agitationPct}%` } as React.CSSProperties}
-            onChange={(e) => onChangeAgitationOverride(Number(e.target.value))}
-            className="w-full"
-          />
-
-          <div className="flex justify-between text-[9px] font-mono text-zinc-500 pt-0.5">
-            <span>Osmotic</span>
-            <span>Swirl</span>
-            <span>Vortex</span>
+          <div className="flex items-center gap-2.5 pt-0.5">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              onClick={() => onChangeAgitationOverride(Math.max(10, model.activeAgitation - 2))}
+              aria-label="Decrease agitation"
+              className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </motion.button>
+            <input
+              type="range"
+              min="10"
+              max="100"
+              step="1"
+              aria-label="Agitation Percentage"
+              value={model.activeAgitation}
+              style={{ '--range-pct': `${agitationPct}%` } as React.CSSProperties}
+              onChange={(e) => onChangeAgitationOverride(Number(e.target.value))}
+              className="flex-1 w-full"
+            />
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              onClick={() => onChangeAgitationOverride(Math.min(100, model.activeAgitation + 2))}
+              aria-label="Increase agitation"
+              className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </motion.button>
           </div>
         </div>
 
-        {/* Gauge 4: Drawdown */}
-        <div className="lab-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between space-y-2">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] font-medium text-zinc-300 truncate">Drawdown</span>
+        {/* Card 4: Drawdown */}
+        <div className="lab-card rounded-2xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#A8A29E]">Drawdown</span>
             {drawdownOverride !== null && (
               <button
                 type="button"
                 onClick={() => onChangeDrawdownOverride(null)}
-                className="px-1.5 py-0.5 rounded-full text-[9px] font-mono bg-[#E86F3A]/15 border border-[#E86F3A]/45 text-[#FF9466]"
+                className="text-[11px] font-medium text-[#C86D44] hover:text-[#F5F2EE] transition-colors"
               >
                 Auto
               </button>
             )}
           </div>
 
-          <InstrumentArcGauge
-            pct={drawdownPct}
-            valueText={model.formattedDrawdown}
-            unitText=""
-            subText={paperType === 'tabbed' ? 'Tabbed' : 'Untabbed'}
-          />
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-mono font-semibold tracking-tight text-[#F5F2EE] leading-none">
+              {model.formattedDrawdown}
+            </span>
+            <span className="text-xs font-mono text-[#A8A29E] whitespace-nowrap">
+              {paperType === 'tabbed' ? 'Tabbed' : 'Untabbed'}
+            </span>
+          </div>
 
-          <input
-            type="range"
-            min="105"
-            max="310"
-            step="5"
-            aria-label="Target Drawdown Time"
-            value={model.activeDrawdownSec}
-            style={{ '--range-pct': `${drawdownPct}%` } as React.CSSProperties}
-            onChange={(e) => onChangeDrawdownOverride(Number(e.target.value))}
-            className="w-full"
-          />
-
-          <div className="flex justify-between text-[9px] font-mono text-zinc-500 pt-0.5">
-            <span>1:45</span>
-            <span>2:50</span>
-            <span>5:10</span>
+          <div className="flex items-center gap-2.5 pt-0.5">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              onClick={() =>
+                onChangeDrawdownOverride(Math.max(105, model.activeDrawdownSec - 5))
+              }
+              aria-label="Decrease target drawdown by 5 seconds"
+              className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </motion.button>
+            <input
+              type="range"
+              min="105"
+              max="310"
+              step="5"
+              aria-label="Target Drawdown Time"
+              value={model.activeDrawdownSec}
+              style={{ '--range-pct': `${drawdownPct}%` } as React.CSSProperties}
+              onChange={(e) => onChangeDrawdownOverride(Number(e.target.value))}
+              className="flex-1 w-full"
+            />
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              onClick={() =>
+                onChangeDrawdownOverride(Math.min(310, model.activeDrawdownSec + 5))
+              }
+              aria-label="Increase target drawdown by 5 seconds"
+              className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </motion.button>
           </div>
         </div>
       </section>
@@ -989,19 +978,20 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
         </div>
 
         {/* Full-Width Vibrant Terracotta Launch CTA (dimmed & disabled until recipe selected) */}
-        <button
+        <motion.button
           type="button"
           disabled={!isRecipeSelected}
+          whileTap={isRecipeSelected ? { scale: 0.97 } : undefined}
           onClick={onLaunchBrewTimer}
-          className={`w-full py-4 px-5 rounded-2xl bg-[#E86F3A] text-[#070709] font-semibold text-sm transition-all flex items-center justify-center gap-2 ${
+          className={`w-full py-4 px-5 rounded-2xl bg-[#E86F3A] text-[#070709] font-semibold text-sm transition-colors flex items-center justify-center gap-2 ${
             isRecipeSelected
-              ? 'hover:bg-[#F47E4A] active:bg-[#C25222] active:scale-[0.98] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_28px_rgba(232,111,58,0.34)]'
+              ? 'hover:bg-[#F47E4A] active:bg-[#C25222] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_28px_rgba(232,111,58,0.34)]'
               : 'opacity-40 cursor-not-allowed'
           }`}
         >
           <span>Let&apos;s brew!</span>
           <span aria-hidden="true">→</span>
-        </button>
+        </motion.button>
       </section>
     </div>
   );

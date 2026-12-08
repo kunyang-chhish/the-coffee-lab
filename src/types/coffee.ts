@@ -138,6 +138,15 @@ export interface ExtractionSensory extends SensoryProfile {
   bitternessRisk: number;
 }
 
+export interface ChartSolveContext {
+  targetBaseEY: number;
+  defaultTargetRatio: number;
+  baseRawRecClicks: number;
+  isCoarse46OrCustom: boolean;
+  recommendedTemp: number;
+  recommendedAgitation: number;
+}
+
 export interface ExtractionModel {
   recommendedClicks: number;
   activeClicks: number;
@@ -158,6 +167,7 @@ export interface ExtractionModel {
   zoneColor: string;
   pours: PourStep[];
   hasOverrides: boolean;
+  solveContext: ChartSolveContext;
 }
 
 export interface TimedPourStep extends PourStep {

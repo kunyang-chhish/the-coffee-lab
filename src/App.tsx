@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { BUILTIN_BREW_METHODS, mapCustomRecipeToMethod } from './data/brewMethods';
 import {
   ATLAS_COUNTRIES,
@@ -309,11 +309,6 @@ export default function App() {
 
   const activeTimerStage = timerSchedule[activeTimerStageIdx] || null;
   const nextTimerStage = timerSchedule[activeTimerStageIdx + 1] || null;
-  const isDrawdownFinished =
-    isOriginComplete &&
-    isRecipeSelected &&
-    model.activeDrawdownSec > 0 &&
-    elapsedSec >= model.activeDrawdownSec;
 
   // Timer interval tick
   useEffect(() => {
@@ -388,7 +383,7 @@ export default function App() {
     setBrewMethodId(methodObj.id);
     if (methodObj.isCustom) {
       setRatio(methodObj.fixedRatio ?? 16.0);
-      setClickOverride(Math.max(15, Math.min(32, methodObj.fixedClicks ?? 21)));
+      setClickOverride(Math.max(15, Math.min(35, methodObj.fixedClicks ?? 21)));
       setTempOverride(methodObj.fixedTemp ?? 94);
       setAgitationOverride(methodObj.defaultAgitation);
       setDrawdownOverride(methodObj.baseDrawdownSec);
@@ -433,50 +428,23 @@ export default function App() {
     lastCueRef.current = '';
   }, []);
 
-  const handleResetToHome = useCallback(() => {
-    setTimerRunning(false);
-    setElapsedSec(0);
-    lastCueRef.current = '';
-    setSoundEnabled(true);
-
-    setPaperType('untabbed');
-    setComposition('single');
-    setCountryAId('');
-    setVarietyAId('');
-    setCustomVarietyA('');
-    setProcessAId('');
-    setCountryBId('');
-    setVarietyBId('');
-    setCustomVarietyB('');
-    setProcessBId('');
-    setBlendSplitA(50);
-    setRoastId('');
-    setTargetId('');
-
-    setBrewMethodId('');
-    setCalcMode('dose');
-    setRatio(16.5);
-    setDoseInput('18');
-    setWaterInput('297');
-    setYieldInput('261');
-    setClickOverride(null);
-    setTempOverride(null);
-    setAgitationOverride(null);
-    setDrawdownOverride(null);
-    setFlavorSteering(0);
-
-    setRecipeModalOpen(false);
-    setRecipeModalDefaults(null);
-
+  const handleEnterApp = useCallback(() => {
     setStep(1);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast('Session reset');
-  }, [showToast]);
+    setShowSplash(false);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
+  const handleReturnToHome = useCallback(() => {
+    setTimerRunning(false);
+    setRecipeModalOpen(false);
+    setShowSplash(true);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
 
   // Post-Brew Log Handlers
   const handleApplyDialIn = useCallback(
     (nextClicks: number, nextTemp: number, _summary: string) => {
-      const clampedClicks = Math.max(15, Math.min(32, Math.round(nextClicks)));
+      const clampedClicks = Math.max(15, Math.min(35, Math.round(nextClicks)));
       const clampedTemp = Math.max(82, Math.min(100, Math.round(nextTemp)));
       setClickOverride(clampedClicks);
       setTempOverride(clampedTemp);
@@ -580,7 +548,7 @@ export default function App() {
 
       const clampedRatio = Math.max(12.0, Math.min(20.0, Number(entry.ratio.toFixed(1))));
       setRatio(clampedRatio);
-      setClickOverride(Math.max(15, Math.min(32, Math.round(entry.clicks))));
+      setClickOverride(Math.max(15, Math.min(35, Math.round(entry.clicks))));
       setTempOverride(Math.max(82, Math.min(100, Math.round(entry.temp))));
 
       if (entry.dose > 0) {
@@ -635,13 +603,9 @@ export default function App() {
         setStep(1);
         return;
       }
-      if (!isOriginComplete) {
-        showToast('Complete all Origin fields first');
-        return;
-      }
       if (targetStep === 2) {
         setTimerRunning(false);
-        if (step === 1) {
+        if (step === 1 && isOriginComplete) {
           handleProceedToStudio();
         } else {
           setStep(2);
@@ -649,10 +613,6 @@ export default function App() {
         return;
       }
       if (targetStep === 3) {
-        if (!isRecipeSelected) {
-          showToast('Select a brew recipe first');
-          return;
-        }
         setStep(3);
         return;
       }
@@ -661,13 +621,7 @@ export default function App() {
         setStep(4);
       }
     },
-    [
-      isOriginComplete,
-      isRecipeSelected,
-      step,
-      handleProceedToStudio,
-      showToast,
-    ],
+    [isOriginComplete, step, handleProceedToStudio],
   );
 
   const handleToggleSound = useCallback(() => {
@@ -715,7 +669,7 @@ export default function App() {
       name: recipe.name,
       author: recipe.author || 'Personal',
       notes: recipe.notes || '',
-      clicks: Math.max(15, Math.min(32, Number(recipe.clicks) || 21)),
+      clicks: Math.max(15, Math.min(35, Number(recipe.clicks) || 21)),
       temp: recipe.temp || 94,
       ratio: recipe.ratio || 16.0,
       agitation: recipe.agitation || 60,
@@ -780,7 +734,7 @@ export default function App() {
               name: String(item.name || `Imported Recipe ${i + 1}`),
               author: String(item.author || 'Imported'),
               notes: String(item.notes || ''),
-              clicks: Math.max(15, Math.min(32, Number(item.clicks) || 21)),
+              clicks: Math.max(15, Math.min(35, Number(item.clicks) || 21)),
               temp: Math.max(82, Math.min(100, Number(item.temp) || 94)),
               ratio: Math.max(12, Math.min(20, Number(item.ratio) || 16.0)),
               agitation: Math.max(10, Math.min(100, Number(item.agitation) || 60)),
@@ -803,25 +757,26 @@ export default function App() {
     [showToast],
   );
 
-  if (showSplash) {
-    return <SplashScreen onDismiss={() => setShowSplash(false)} />;
-  }
-
-  const isFocusBrewMode = step === 3 && timerRunning && !isDrawdownFinished;
-
   return (
-    <div
-      className={`relative min-h-screen bg-[#070709] text-zinc-100 selection:bg-[#E86F3A]/30 selection:text-[#FF9466] overflow-x-clip ${
-        isFocusBrewMode ? 'pb-8' : 'pb-28'
-      }`}
-    >
-      {/* Subtle Ambient Radial Terracotta Glow behind top hero workspace */}
+    <AnimatePresence mode="wait">
+      {showSplash ? (
+        <SplashScreen key="welcome-home" onDismiss={handleEnterApp} />
+      ) : (
+        <motion.div
+          key="app-workspace"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          className="relative min-h-screen bg-[#11100F] text-[#F5F2EE] selection:bg-[#C86D44]/30 selection:text-[#F5F2EE] overflow-x-clip pb-28"
+        >
+      {/* Subtle Ambient Warm Terracotta Glow behind top hero workspace */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-[420px] z-0"
+        className="pointer-events-none fixed inset-x-0 top-0 h-[360px] z-0"
         style={{
           background:
-            'radial-gradient(ellipse 65% 45% at 50% -10%, rgba(232,111,58,0.13) 0%, rgba(232,111,58,0.03) 48%, rgba(7,7,9,0) 78%)',
+            'radial-gradient(ellipse 65% 45% at 50% -10%, rgba(200,109,68,0.10) 0%, rgba(200,109,68,0.025) 48%, rgba(17,16,15,0) 78%)',
         }}
       />
 
@@ -835,9 +790,7 @@ export default function App() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className={`fixed ${
-              isFocusBrewMode ? 'bottom-5' : 'bottom-24'
-            } right-4 z-50 lab-card border-[#E86F3A]/60 text-zinc-100 px-4 py-2.5 rounded-xl shadow-[0_0_25px_rgba(232,111,58,0.22)] flex items-center gap-2 text-xs font-medium`}
+            className="fixed bottom-24 right-4 z-50 lab-card border-[#E86F3A]/60 text-zinc-100 px-4 py-2.5 rounded-xl shadow-[0_0_25px_rgba(232,111,58,0.22)] flex items-center gap-2 text-xs font-medium"
           >
             <span className="text-[#E86F3A] font-mono">●</span>
             <span>{statusBanner}</span>
@@ -848,27 +801,23 @@ export default function App() {
       {/* Offline Status Banner */}
       <OfflineIndicator />
 
-      {/* Compact Top Header (always accessible so clicking logo resets from any screen) */}
+      {/* Compact Top Header (tapping logo returns to Home screen from any tab) */}
       <Header
         paperType={paperType}
         onChangePaperType={setPaperType}
-        onGoHome={handleResetToHome}
+        onGoHome={handleReturnToHome}
       />
 
-      {/* Main 3-Step Workspace with Fluid Motion Transitions */}
-      <main
-        className={`relative z-10 max-w-5xl mx-auto px-4 sm:px-6 ${
-          isFocusBrewMode ? 'pt-4 sm:pt-6' : 'pt-5 sm:pt-6'
-        }`}
-      >
+      {/* Main 4-Tab Workspace with Fluid Motion Transitions */}
+      <main className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6">
         <AnimatePresence mode="wait">
           {step === 1 ? (
             <motion.div
               key="step-origin"
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             >
               <OriginScreen
                 composition={composition}
@@ -904,10 +853,10 @@ export default function App() {
           ) : step === 2 ? (
             <motion.div
               key="step-lab"
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             >
               <SensoryLabScreen
                 compositeBean={compositeBean}
@@ -957,10 +906,10 @@ export default function App() {
           ) : step === 3 ? (
             <motion.div
               key="step-timer"
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             >
               <BrewTimerScreen
                 activeMethod={activeMethod}
@@ -993,10 +942,10 @@ export default function App() {
           ) : (
             <motion.div
               key="step-post-brew-log"
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             >
               <PostBrewLogScreen
                 elapsedSec={elapsedSec}
@@ -1010,29 +959,25 @@ export default function App() {
                 onLoadSetup={handleLoadLogSetup}
                 onDeleteEntry={handleDeleteLogEntry}
                 onExportJson={handleExportPostBrewLogJson}
-                onBackToTimer={() => setStep(3)}
+                onBackToTimer={() => handleSelectHeaderStep(3)}
               />
             </motion.div>
           )}
         </AnimatePresence>
       </main>
 
-      {/* Floating Frosted-Glass Bottom Navigation Dock */}
-      <BottomNavDock
-        step={step}
-        isOriginComplete={isOriginComplete}
-        isRecipeSelected={isRecipeSelected}
-        hidden={isFocusBrewMode}
-        onSelectStep={handleSelectHeaderStep}
-      />
+      {/* Persistent Floating Frosted-Glass Bottom Navigation Dock */}
+      <BottomNavDock step={step} onSelectStep={handleSelectHeaderStep} />
 
-      {/* Custom Recipe Creator / Editor Modal */}
-      <RecipeModal
-        isOpen={recipeModalOpen}
-        defaults={recipeModalDefaults}
-        onClose={() => setRecipeModalOpen(false)}
-        onSave={handleSaveRecipe}
-      />
-    </div>
+          {/* Custom Recipe Creator / Editor Modal */}
+          <RecipeModal
+            isOpen={recipeModalOpen}
+            defaults={recipeModalDefaults}
+            onClose={() => setRecipeModalOpen(false)}
+            onSave={handleSaveRecipe}
+          />
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

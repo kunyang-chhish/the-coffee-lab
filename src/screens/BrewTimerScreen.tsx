@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { NotebookPen, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type {
   BrewMath,
@@ -53,7 +53,6 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
   onBackToLab,
   onOpenPostBrewLog,
 }) => {
-  const isDrawdownFinished = elapsedSec >= model.activeDrawdownSec && model.activeDrawdownSec > 0;
   const overallProgress = Math.min(
     1,
     Math.max(0, elapsedSec / Math.max(1, model.activeDrawdownSec)),
@@ -79,11 +78,7 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
   const ringStrokeDashoffset = ringCircumference * (1 - overallProgress);
 
   return (
-    <div
-      className={`flex flex-col justify-between gap-6 ${
-        timerRunning && !isDrawdownFinished ? 'min-h-[calc(100vh-5.5rem)] pb-6' : 'pb-24'
-      }`}
-    >
+    <div className="flex flex-col justify-between gap-6 pb-24">
       {/* Minimal Distraction-Free Top Utility Bar */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -238,32 +233,35 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
         {/* Transport Controls Directly Under Ring */}
         <div className="relative z-10 mt-5 w-full max-w-sm grid grid-cols-3 gap-2.5">
           {!timerRunning ? (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.97 }}
               onClick={onStartOrResume}
-              className="col-span-2 py-3.5 px-5 rounded-2xl bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] active:scale-[0.98] text-[#070709] font-semibold text-sm transition-all flex items-center justify-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_26px_rgba(232,111,58,0.36)]"
+              className="col-span-2 py-3.5 px-5 rounded-2xl bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] text-[#070709] font-semibold text-sm transition-colors flex items-center justify-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_26px_rgba(232,111,58,0.36)]"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>{elapsedSec === 0 ? 'Start Brew' : 'Resume'}</span>
-            </button>
+            </motion.button>
           ) : (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.97 }}
               onClick={onPause}
-              className="col-span-2 py-3.5 px-5 rounded-2xl bg-white/[0.1] hover:bg-white/[0.15] border border-white/[0.12] active:scale-[0.98] text-zinc-100 font-semibold text-sm transition-all flex items-center justify-center gap-2"
+              className="col-span-2 py-3.5 px-5 rounded-2xl bg-white/[0.1] hover:bg-white/[0.15] border border-white/[0.12] text-zinc-100 font-semibold text-sm transition-colors flex items-center justify-center gap-2"
             >
               <Pause className="w-4 h-4 fill-current" />
               <span>Pause</span>
-            </button>
+            </motion.button>
           )}
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.97 }}
             onClick={onReset}
-            className="py-3.5 px-4 rounded-2xl bg-[#111216] border border-white/[0.09] hover:border-white/[0.18] active:scale-[0.98] text-zinc-300 hover:text-zinc-100 font-medium text-xs transition-all flex items-center justify-center gap-1.5"
+            className="py-3.5 px-4 rounded-2xl bg-[#111216] border border-white/[0.09] hover:border-white/[0.18] text-zinc-300 hover:text-zinc-100 font-medium text-xs transition-colors flex items-center justify-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset</span>
-          </button>
+          </motion.button>
         </div>
       </div>
 
@@ -384,14 +382,15 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
       </div>
 
       {/* Solid Post-Brew Log CTA — Anchored at Bottom of Brew Tab */}
-      <button
+      <motion.button
         type="button"
+        whileTap={{ scale: 0.97 }}
         onClick={onOpenPostBrewLog}
-        className="w-full min-h-[76px] py-5 px-5 rounded-2xl bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] active:scale-[0.98] text-[#070709] text-sm font-semibold transition-all flex items-center justify-center gap-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_24px_rgba(232,111,58,0.28)]"
+        className="w-full min-h-[76px] py-5 px-5 rounded-2xl bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] text-[#070709] text-sm font-semibold transition-colors flex items-center justify-center gap-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_24px_rgba(232,111,58,0.28)]"
       >
         <NotebookPen className="w-4 h-4" />
         <span>Post-Brew Log</span>
-      </button>
+      </motion.button>
     </div>
   );
 };

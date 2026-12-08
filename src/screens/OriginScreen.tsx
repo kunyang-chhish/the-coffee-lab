@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { motion } from 'framer-motion';
 import {
   GROUPED_COUNTRIES,
   PROCESSES,
@@ -254,28 +255,33 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
         {/* Composition Mode Switch inside Hero */}
         <div className="relative z-10 flex items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
           <div className="inline-flex bg-[#070709]/90 p-0.5 rounded-xl border border-white/[0.08] text-[11px]">
-            <button
-              type="button"
-              onClick={() => onChangeComposition('single')}
-              className={`px-3 py-1 rounded-lg font-medium transition-all active:scale-[0.97] border ${
-                composition === 'single'
-                  ? 'bg-[#E86F3A]/15 backdrop-blur-md border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466] font-semibold'
-                  : 'border-transparent text-zinc-500 hover:text-zinc-200'
-              }`}
-            >
-              Single Origin
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeComposition('blend')}
-              className={`px-3 py-1 rounded-lg font-medium transition-all active:scale-[0.97] border ${
-                composition === 'blend'
-                  ? 'bg-[#E86F3A]/15 backdrop-blur-md border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466] font-semibold'
-                  : 'border-transparent text-zinc-500 hover:text-zinc-200'
-              }`}
-            >
-              Blend
-            </button>
+            {(
+              [
+                { id: 'single', label: 'Single Origin' },
+                { id: 'blend', label: 'Blend' },
+              ] as const
+            ).map((opt) => {
+              const isActive = composition === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onChangeComposition(opt.id)}
+                  className={`relative px-3 py-1 rounded-lg font-medium transition-colors ${
+                    isActive ? 'text-[#FF9466] font-semibold' : 'text-zinc-500 hover:text-zinc-200'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.div
+                      layoutId="origin-composition-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] pointer-events-none"
+                    />
+                  )}
+                  <span className="relative z-10">{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -561,19 +567,20 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
 
       {/* CONTINUE TO LAB ACTION BAR (inactive/disabled until all Origin fields are selected) */}
       <div className="pt-2">
-        <button
+        <motion.button
           type="button"
           disabled={!isOriginComplete}
+          whileTap={isOriginComplete ? { scale: 0.97 } : undefined}
           onClick={onContinue}
-          className={`w-full py-4 px-5 rounded-2xl bg-[#E86F3A] text-[#070709] font-semibold text-sm transition-all flex items-center justify-center gap-2 ${
+          className={`w-full py-4 px-5 rounded-2xl bg-[#E86F3A] text-[#070709] font-semibold text-sm transition-colors flex items-center justify-center gap-2 ${
             isOriginComplete
-              ? 'hover:bg-[#F47E4A] active:bg-[#C25222] active:scale-[0.98] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_10px_32px_rgba(232,111,58,0.42)]'
+              ? 'hover:bg-[#F47E4A] active:bg-[#C25222] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_10px_32px_rgba(232,111,58,0.42)]'
               : 'opacity-40 cursor-not-allowed'
           }`}
         >
           <span>Continue to Lab</span>
           <span aria-hidden="true">→</span>
-        </button>
+        </motion.button>
       </div>
     </div>
   );

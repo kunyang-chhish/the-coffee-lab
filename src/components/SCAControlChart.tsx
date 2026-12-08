@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ChartSolveContext } from '../types/coffee';
 import { RETENTION_FACTOR, solveParametersFromChart } from '../utils/extractionPhysics';
 
 interface SCAControlChartProps {
@@ -7,7 +8,13 @@ interface SCAControlChartProps {
   zoneLabel: string;
   zoneColor: string;
   brewRatio: number;
-  onSolveParameters: (solved: { ratio: number; temp: number; clicks: number }) => void;
+  solveContext: ChartSolveContext;
+  onSolveParameters: (solved: {
+    ratio: number;
+    temp: number;
+    clicks: number;
+    agitation: number;
+  }) => void;
 }
 
 const SVG_W = 364;
@@ -31,6 +38,8 @@ const TDS_MAX = 1.8;
 
 const eyToX = (ey: number) => X_MIN + ((ey - EY_MIN) / (EY_MAX - EY_MIN)) * PLOT_W;
 const tdsToY = (tds: number) => Y_BOT - ((tds - TDS_MIN) / (TDS_MAX - TDS_MIN)) * PLOT_H;
+const xToEy = (x: number) => EY_MIN + ((x - X_MIN) / PLOT_W) * (EY_MAX - EY_MIN);
+const yToTds = (y: number) => TDS_MIN + ((Y_BOT - y) / PLOT_H) * (TDS_MAX - TDS_MIN);
 
 // Fine micro-grid lines (every 1% EY, every 0.05% TDS)
 const MICRO_X_VALUES = [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25];
@@ -114,11 +123,131 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
   zoneLabel,
   zoneColor,
   brewRatio,
+  solveContext,
   onSolveParameters,
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [dragging, setDragging] = useState(false);
+  const [draggingChart, setDraggingChart] = useState(false);
 
+  // Refs for rAF-throttled parameter solving while preserving 1:1 120fps responsiveness
+  const rafIdRef = useRef<number | null>(null);
+  const pendingCoordsRef = useRef<{ x: number; y: number } | null>(null);
+  const lastSolvedRef = useRef<{
+    ratio: number;
+    temp: number;
+    clicks: number;
+    agitation: number;
+  } | null>(null);
+  const solveContextRef = useRef<ChartSolveContext>(solveContext);
+  solveContextRef.current = solveContext;
+
+  // Prevent iOS/Android scroll & rubber-band bounce while actively dragging on the SVG
+  useEffect(() => {
+    const svgEl = svgRef.current;
+    if (!svgEl) return;
+
+    const handleTouchMove = (event: TouchEvent) => {
+      if (draggingChart) {
+        event.preventDefault();
+      }
+    };
+
+    svgEl.addEventListener('touchmove', handleTouchMove, { passive: false });
+    return () => {
+      svgEl.removeEventListener('touchmove', handleTouchMove);
+    };
+  }, [draggingChart]);
+
+  // Cancel any queued rAF on unmount
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    };
+  }, []);
+
+  const commitSolvedCoords = useCallback(
+    (x: number, y: number) => {
+      const targetEY = xToEy(x);
+      const targetTDS = yToTds(y);
+      const solved = solveParametersFromChart(targetEY, targetTDS, solveContextRef.current);
+      const prev = lastSolvedRef.current;
+      if (
+        prev &&
+        prev.ratio === solved.ratio &&
+        prev.temp === solved.temp &&
+        prev.clicks === solved.clicks &&
+        prev.agitation === solved.agitation
+      ) {
+        return;
+      }
+      lastSolvedRef.current = solved;
+      onSolveParameters(solved);
+    },
+    [onSolveParameters],
+  );
+
+  const scheduleSolve = useCallback(
+    (x: number, y: number) => {
+      pendingCoordsRef.current = { x, y };
+      if (rafIdRef.current !== null) return;
+      rafIdRef.current = window.requestAnimationFrame(() => {
+        rafIdRef.current = null;
+        const latest = pendingCoordsRef.current;
+        if (latest) {
+          commitSolvedCoords(latest.x, latest.y);
+        }
+      });
+    },
+    [commitSolvedCoords],
+  );
+
+  // Exact cursor/touch to SVG viewBox coordinate transform using native SVG matrix inverse
+  const clientToPlotCoords = useCallback((clientX: number, clientY: number) => {
+    const svgEl = svgRef.current;
+    if (!svgEl) return null;
+
+    const pt = svgEl.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const ctm = svgEl.getScreenCTM();
+    if (!ctm) return null;
+
+    const svgPt = pt.matrixTransform(ctm.inverse());
+    return {
+      x: Math.max(X_MIN, Math.min(X_MAX, svgPt.x)),
+      y: Math.max(Y_TOP, Math.min(Y_BOT, svgPt.y)),
+    };
+  }, []);
+
+  const endDrag = useCallback(
+    (pointerId?: number, target?: SVGSVGElement) => {
+      if (target && pointerId !== undefined) {
+        try {
+          if (target.hasPointerCapture(pointerId)) {
+            target.releasePointerCapture(pointerId);
+          }
+        } catch {
+          // Ignore capture errors
+        }
+      }
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+      if (pendingCoordsRef.current) {
+        commitSolvedCoords(pendingCoordsRef.current.x, pendingCoordsRef.current.y);
+        pendingCoordsRef.current = null;
+      }
+      lastSolvedRef.current = null;
+      setDraggingChart(false);
+    },
+    [commitSolvedCoords],
+  );
+
+  // Single source of truth: puck, crosshairs, axis pills, and header all read directly from model EY & TDS
   const puckX = useMemo(
     () => Math.max(X_MIN, Math.min(X_MAX, eyToX(estimatedEY))),
     [estimatedEY],
@@ -128,29 +257,15 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
     [estimatedTDS],
   );
 
+  const displayEY = estimatedEY;
+  const displayTDS = estimatedTDS;
+  const displayRatio = brewRatio;
+  const displayZoneLabel = zoneLabel;
+  const displayZoneColor = zoneColor;
+
   // Clamp floating pills so they stay inside the SVG bounds with zero clipping
   const xPillCenter = Math.max(X_MIN + 21, Math.min(X_MAX - 21, puckX));
   const yPillCenter = Math.max(Y_TOP + 8, Math.min(Y_BOT - 8, puckY));
-
-  const updateFromPointer = useCallback(
-    (clientX: number, clientY: number) => {
-      if (!svgRef.current) return;
-      const rect = svgRef.current.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-
-      const svgX = ((clientX - rect.left) / rect.width) * SVG_W;
-      const svgY = ((clientY - rect.top) / rect.height) * SVG_H;
-
-      const clampedX = Math.max(X_MIN, Math.min(X_MAX, svgX));
-      const clampedY = Math.max(Y_TOP, Math.min(Y_BOT, svgY));
-
-      const targetEY = EY_MIN + ((clampedX - X_MIN) / PLOT_W) * (EY_MAX - EY_MIN);
-      const targetTDS = TDS_MIN + ((Y_BOT - clampedY) / PLOT_H) * (TDS_MAX - TDS_MIN);
-
-      onSolveParameters(solveParametersFromChart(targetEY, targetTDS));
-    },
-    [onSolveParameters],
-  );
 
   const x18 = eyToX(18);
   const x22 = eyToX(22);
@@ -160,17 +275,20 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
   const sweetH = y115 - y145;
 
   const isSweetSpot =
-    estimatedEY >= 18.0 && estimatedEY <= 22.0 && estimatedTDS >= 1.15 && estimatedTDS <= 1.45;
+    displayEY >= 18.0 && displayEY <= 22.0 && displayTDS >= 1.15 && displayTDS <= 1.45;
 
   return (
-    <div className="scale-bezel border border-white/[0.08] rounded-2xl p-2.5 sm:p-4 select-none touch-none">
+    <div
+      style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
+      className="scale-bezel border border-white/[0.08] rounded-2xl p-2.5 sm:p-4 select-none touch-none"
+    >
       {/* Compact Non-Truncated Telemetry Header Directly Above Chart */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] sm:text-xs mb-2 px-0.5">
-        <span className="text-zinc-400">Drag plot to solve Ratio, Temp &amp; Grind</span>
+        <span className="text-zinc-400">Drag plot to solve Ratio, Temp, Grind &amp; Agitation</span>
         <div className="flex items-center gap-2 font-mono shrink-0">
-          <span className="text-zinc-500">1:{brewRatio.toFixed(1)}</span>
-          <span className="font-semibold tracking-tight" style={{ color: zoneColor }}>
-            {zoneLabel}
+          <span className="text-zinc-500">1:{displayRatio.toFixed(1)}</span>
+          <span className="font-semibold tracking-tight" style={{ color: displayZoneColor }}>
+            {displayZoneLabel}
           </span>
         </div>
       </div>
@@ -180,31 +298,43 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
         ref={svgRef}
         viewBox={`0 0 ${SVG_W} ${SVG_H}`}
         role="application"
-        aria-label={`SCA Brewing Control Chart. Current position ${estimatedEY.toFixed(1)}% extraction yield and ${estimatedTDS.toFixed(2)}% TDS in ${zoneLabel}. Drag to adjust brew parameters.`}
+        aria-label={`SCA Brewing Control Chart. Current position ${displayEY.toFixed(1)}% extraction yield and ${displayTDS.toFixed(2)}% TDS in ${displayZoneLabel}. Drag to adjust brew parameters.`}
+        style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
         onPointerDown={(e) => {
           e.preventDefault();
+          const coords = clientToPlotCoords(e.clientX, e.clientY);
+          if (!coords) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          setDragging(true);
-          updateFromPointer(e.clientX, e.clientY);
+          setDraggingChart(true);
+          pendingCoordsRef.current = coords;
+          commitSolvedCoords(coords.x, coords.y);
         }}
         onPointerMove={(e) => {
-          if (dragging) {
-            e.preventDefault();
-            updateFromPointer(e.clientX, e.clientY);
-          }
+          if (!draggingChart) return;
+          e.preventDefault();
+          const coords = clientToPlotCoords(e.clientX, e.clientY);
+          if (!coords) return;
+          scheduleSolve(coords.x, coords.y);
         }}
         onPointerUp={(e) => {
-          if (dragging) {
-            try {
-              e.currentTarget.releasePointerCapture(e.pointerId);
-            } catch {
-              // Ignore capture errors
-            }
-            setDragging(false);
+          if (draggingChart) {
+            e.preventDefault();
+            endDrag(e.pointerId, e.currentTarget);
           }
         }}
-        onPointerCancel={() => setDragging(false)}
-        className="w-full h-auto block cursor-crosshair select-none touch-none"
+        onPointerCancel={(e) => {
+          if (draggingChart) {
+            endDrag(e.pointerId, e.currentTarget);
+          }
+        }}
+        onLostPointerCapture={() => {
+          if (draggingChart) {
+            endDrag();
+          }
+        }}
+        className={`w-full h-auto block select-none touch-none ${
+          draggingChart ? 'cursor-grabbing' : 'cursor-crosshair'
+        }`}
       >
         <defs>
           <clipPath id="scaOpticalPlotClip">
@@ -233,9 +363,9 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
           </linearGradient>
 
           <radialGradient id="scaBeaconGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={zoneColor} stopOpacity="0.42" />
-            <stop offset="55%" stopColor={zoneColor} stopOpacity="0.16" />
-            <stop offset="100%" stopColor={zoneColor} stopOpacity="0" />
+            <stop offset="0%" stopColor={displayZoneColor} stopOpacity="0.42" />
+            <stop offset="55%" stopColor={displayZoneColor} stopOpacity="0.16" />
+            <stop offset="100%" stopColor={displayZoneColor} stopOpacity="0" />
           </radialGradient>
         </defs>
 
@@ -308,7 +438,7 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
           {/* 3. Diagonal Constant-Ratio Iso-Lines (1:14, 1:16, 1:18) */}
           <g className="pointer-events-none">
             {RATIO_ISO_LINES.map((iso) => {
-              const isNearRatio = Math.abs(brewRatio - iso.ratio) <= 0.35;
+              const isNearRatio = Math.abs(displayRatio - iso.ratio) <= 0.35;
               return (
                 <line
                   key={`iso-${iso.ratio}`}
@@ -520,14 +650,14 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
             </text>
           </g>
 
-          {/* 7. Optical Reticle Crosshair Lines */}
-          <g className="pointer-events-none">
+          {/* 7. Optical Reticle Crosshair Lines (Zero transition during active drag) */}
+          <g className="pointer-events-none" style={{ transition: 'none' }}>
             <line
               x1={puckX}
               y1={Y_TOP}
               x2={puckX}
               y2={Y_BOT}
-              stroke={zoneColor}
+              stroke={displayZoneColor}
               strokeWidth="1.2"
               strokeDasharray="3 3"
               strokeOpacity="0.76"
@@ -537,7 +667,7 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
               y1={puckY}
               x2={X_MAX}
               y2={puckY}
-              stroke={zoneColor}
+              stroke={displayZoneColor}
               strokeWidth="1.2"
               strokeDasharray="3 3"
               strokeOpacity="0.76"
@@ -574,7 +704,7 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
         {/* Constant-Ratio Iso-Line Labels along Top / Right Edge */}
         <g className="pointer-events-none">
           {RATIO_ISO_LINES.map((iso) => {
-            const isNearRatio = Math.abs(brewRatio - iso.ratio) <= 0.35;
+            const isNearRatio = Math.abs(displayRatio - iso.ratio) <= 0.35;
             return (
               <g key={`iso-label-${iso.ratio}`}>
                 <line
@@ -690,8 +820,8 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
           </text>
         </g>
 
-        {/* Live Floating Axis Coordinate Pills (Y-axis TDS & X-axis EY) */}
-        <g className="pointer-events-none">
+        {/* Live Floating Axis Coordinate Pills (Y-axis TDS & X-axis EY — 1:1 with dragCoords) */}
+        <g className="pointer-events-none" style={{ transition: 'none' }}>
           {/* Y-Axis Live Pill */}
           <g>
             <line
@@ -699,7 +829,7 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
               y1={puckY}
               x2={X_MIN + 2}
               y2={puckY}
-              stroke={zoneColor}
+              stroke={displayZoneColor}
               strokeWidth="1.5"
             />
             <rect
@@ -709,7 +839,7 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
               height="17"
               rx="4.5"
               fill="#0B0C10"
-              stroke={zoneColor}
+              stroke={displayZoneColor}
               strokeWidth="1.25"
             />
             <text
@@ -721,7 +851,7 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
               fontWeight="700"
               fontFamily="JetBrains Mono, monospace"
             >
-              {estimatedTDS.toFixed(2)}%
+              {displayTDS.toFixed(2)}%
             </text>
           </g>
 
@@ -732,7 +862,7 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
               y1={Y_BOT - 2}
               x2={puckX}
               y2={Y_BOT + 4}
-              stroke={zoneColor}
+              stroke={displayZoneColor}
               strokeWidth="1.5"
             />
             <rect
@@ -742,7 +872,7 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
               height="17"
               rx="4.5"
               fill="#0B0C10"
-              stroke={zoneColor}
+              stroke={displayZoneColor}
               strokeWidth="1.25"
             />
             <text
@@ -754,26 +884,26 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
               fontWeight="700"
               fontFamily="JetBrains Mono, monospace"
             >
-              {estimatedEY.toFixed(1)}%
+              {displayEY.toFixed(1)}%
             </text>
           </g>
         </g>
 
-        {/* Multi-Ring Optical Beacon Puck */}
-        <g className="pointer-events-none">
+        {/* Multi-Ring Optical Beacon Puck (Zero transition for instant 1:1 tracking & zero snap-back) */}
+        <g className="pointer-events-none transition-none" style={{ transition: 'none' }}>
           <circle
             cx={puckX}
             cy={puckY}
-            r={dragging ? 21 : 18}
+            r={draggingChart ? 21 : 18}
             fill="url(#scaBeaconGlow)"
-            style={{ transition: 'r 0.14s ease-out' }}
+            style={{ transition: 'none' }}
           />
           <circle
             cx={puckX}
             cy={puckY}
             r="18"
             fill="none"
-            stroke={zoneColor}
+            stroke={displayZoneColor}
             strokeWidth="0.75"
             strokeOpacity="0.24"
           />
@@ -782,7 +912,7 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
             cy={puckY}
             r="10"
             fill="none"
-            stroke={zoneColor}
+            stroke={displayZoneColor}
             strokeWidth="1.5"
             strokeOpacity="0.92"
           />
@@ -792,7 +922,7 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
             y1={puckY - 13}
             x2={puckX}
             y2={puckY - 9.5}
-            stroke={zoneColor}
+            stroke={displayZoneColor}
             strokeWidth="1.15"
             strokeOpacity="0.85"
           />
@@ -801,7 +931,7 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
             y1={puckY + 9.5}
             x2={puckX}
             y2={puckY + 13}
-            stroke={zoneColor}
+            stroke={displayZoneColor}
             strokeWidth="1.15"
             strokeOpacity="0.85"
           />
@@ -810,7 +940,7 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
             y1={puckY}
             x2={puckX - 9.5}
             y2={puckY}
-            stroke={zoneColor}
+            stroke={displayZoneColor}
             strokeWidth="1.15"
             strokeOpacity="0.85"
           />
@@ -819,7 +949,7 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
             y1={puckY}
             x2={puckX + 13}
             y2={puckY}
-            stroke={zoneColor}
+            stroke={displayZoneColor}
             strokeWidth="1.15"
             strokeOpacity="0.85"
           />
@@ -828,12 +958,21 @@ export const SCAControlChart: React.FC<SCAControlChartProps> = ({
             cx={puckX}
             cy={puckY}
             r="5.5"
-            fill={zoneColor}
+            fill={displayZoneColor}
             stroke="#070709"
             strokeWidth="1.6"
           />
           <circle cx={puckX} cy={puckY} r="1.4" fill="#070709" />
         </g>
+
+        {/* Expanded Invisible Touch/Mouse Grab Target Around the Puck */}
+        <circle
+          cx={puckX}
+          cy={puckY}
+          r="28"
+          fill="transparent"
+          className="cursor-grab active:cursor-grabbing"
+        />
       </svg>
     </div>
   );

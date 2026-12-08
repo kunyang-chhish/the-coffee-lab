@@ -1,92 +1,127 @@
-import React, { useEffect } from 'react';
-import { motion } from 'motion/react';
+import React from 'react';
+import { motion } from 'framer-motion';
 import { V60LogoIcon } from './V60LogoIcon';
 
 interface SplashScreenProps {
   onDismiss: () => void;
 }
 
-export const SplashScreen: React.FC<SplashScreenProps> = ({ onDismiss }) => {
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      onDismiss();
-    }, 2000);
-    return () => window.clearTimeout(timer);
-  }, [onDismiss]);
+const STEAM_PATHS = [
+  {
+    id: 'steam-left',
+    d: 'M 20 26 C 17 20 22 14 19 6',
+    delay: 0.28,
+    finalOpacity: 0.32,
+  },
+  {
+    id: 'steam-center',
+    d: 'M 32 28 C 29 20 35 13 31 3',
+    delay: 0.38,
+    finalOpacity: 0.45,
+  },
+  {
+    id: 'steam-right',
+    d: 'M 44 26 C 41 19 46 14 43 7',
+    delay: 0.48,
+    finalOpacity: 0.32,
+  },
+];
 
+export const SplashScreen: React.FC<SplashScreenProps> = ({ onDismiss }) => {
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-label="Enter The Coffee Lab"
-      onClick={onDismiss}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') onDismiss();
-      }}
-      className="relative min-h-[100dvh] bg-[#070709] text-zinc-100 flex flex-col items-center px-6 pt-12 pb-6 cursor-pointer select-none overflow-hidden focus-visible:outline-none"
+    <motion.div
+      key="home-welcome-screen"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, y: -12 }}
+      transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+      className="relative min-h-[100dvh] bg-[#09090B] text-zinc-100 flex flex-col justify-between overflow-hidden select-none"
     >
-      {/* Subtle Ambient Radial Terracotta Aura */}
+      {/* Subtle Ambient Warm Terracotta Halo */}
       <motion.div
         aria-hidden="true"
-        initial={{ opacity: 0, scale: 0.85 }}
-        animate={{ opacity: [0.35, 0.72, 0.58], scale: [0.92, 1.06, 1] }}
-        transition={{ duration: 1.9, ease: [0.16, 1, 0.3, 1] }}
-        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] sm:w-[520px] sm:h-[520px] rounded-full"
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 1.0, ease: [0.16, 1, 0.3, 1] }}
+        className="pointer-events-none absolute top-[44%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] h-[380px] sm:w-[500px] sm:h-[500px] rounded-full"
         style={{
           background:
-            'radial-gradient(circle, rgba(232,111,58,0.24) 0%, rgba(232,111,58,0.08) 44%, rgba(7,7,9,0) 72%)',
+            'radial-gradient(circle, rgba(200,109,68,0.16) 0%, rgba(200,109,68,0.045) 44%, rgba(9,9,11,0) 72%)',
         }}
       />
 
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center">
-        {/* Scaled Borderless Floating V60 Emblem */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="relative mb-6 flex items-center justify-center"
+      {/* Centered Logo & Brand Lockup — Phase 1 (0.0s - 1.1s) */}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 pt-12 text-center">
+        {/* Gentle One-Shot Rising Steam Lines (Settle Cleanly, No Infinite Loop) */}
+        <svg
+          viewBox="0 0 64 32"
+          fill="none"
+          aria-hidden="true"
+          className="w-16 h-8 mb-2 overflow-visible"
         >
-          <V60LogoIcon
-            strokeWidth={2.4}
-            className="w-36 h-36 sm:w-44 sm:h-44 text-white drop-shadow-[0_0_24px_rgba(255,255,255,0.18)]"
-          />
+          {STEAM_PATHS.map((steam) => (
+            <motion.path
+              key={steam.id}
+              d={steam.d}
+              stroke="#C86D44"
+              strokeWidth="1.65"
+              strokeLinecap="round"
+              initial={{ pathLength: 0, opacity: 0, y: 6 }}
+              animate={{
+                pathLength: 1,
+                opacity: [0, 0.72, steam.finalOpacity],
+                y: 0,
+              }}
+              transition={{
+                duration: 0.82,
+                delay: steam.delay,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+            />
+          ))}
+        </svg>
+
+        {/* Frameless White V60 Server Emblem Directly on #09090B */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.88, y: 12 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 220, damping: 24 }}
+          className="flex items-center justify-center"
+        >
+          <V60LogoIcon strokeWidth={2.5} className="w-24 h-24 text-white" />
         </motion.div>
 
-        {/* Staggered Fade-In Title */}
+        {/* Wordmark Only */}
         <motion.h1
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50"
+          initial={{ opacity: 0, scale: 0.94, y: 12 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 220, damping: 24, delay: 0.12 }}
+          className="mt-5 text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50"
         >
           The Coffee Lab
         </motion.h1>
-
-        {/* Sleek Calibration Progress Line */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.35, delay: 0.28 }}
-          className="mt-6 w-36 h-[2px] rounded-full bg-white/[0.08] overflow-hidden"
-        >
-          <motion.div
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: 1 }}
-            transition={{ duration: 1.72, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            style={{ transformOrigin: 'left center' }}
-            className="h-full w-full bg-gradient-to-r from-[#C25222] via-[#E86F3A] to-[#FF9466] shadow-[0_0_12px_rgba(255,148,102,0.85)]"
-          />
-        </motion.div>
       </div>
 
-      <motion.p
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5, delay: 0.35 }}
-        className="relative z-10 mt-auto text-xs font-mono tracking-wider text-white"
+      {/* Bottom Terracotta CTA Area — Phase 2 (~1.0s onward) */}
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.95, type: 'spring', stiffness: 260, damping: 24 }}
+        className="relative z-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] px-6 max-w-md mx-auto w-full flex flex-col items-center"
       >
-        created by: zamar
-      </motion.p>
-    </div>
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.97 }}
+          onClick={onDismiss}
+          className="w-full bg-[#C86D44] hover:bg-[#D47A52] text-zinc-950 font-semibold text-base py-4 px-6 rounded-2xl shadow-lg shadow-[#C86D44]/15 transition-colors cursor-pointer"
+        >
+          Let&apos;s brew!
+        </motion.button>
+
+        <p className="mt-4 text-[11px] font-mono text-zinc-600 tracking-wide">
+          created by: zamar
+        </p>
+      </motion.div>
+    </motion.div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 
 interface TerracottaStepperProps {
   onIncrement: () => void;
@@ -101,8 +102,9 @@ export const TerracottaStepper: React.FC<TerracottaStepperProps> = ({
 
   return (
     <div className="flex flex-col gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-      <button
+      <motion.button
         type="button"
+        whileTap={{ scale: 0.94 }}
         aria-label={`Increase ${label}`}
         onPointerDown={(e) => startHold('up', e)}
         onPointerUp={stopHold}
@@ -110,14 +112,15 @@ export const TerracottaStepper: React.FC<TerracottaStepperProps> = ({
         onPointerCancel={stopHold}
         onContextMenu={hasHoldSupport ? (e) => e.preventDefault() : undefined}
         onClick={() => handleClick('up')}
-        className="w-7 h-5 rounded-md bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] active:scale-[0.94] flex items-center justify-center transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(232,111,58,0.28)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#FF9466] select-none touch-none"
+        className="w-7 h-5 rounded-md bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] flex items-center justify-center transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(232,111,58,0.28)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#FF9466] select-none touch-none"
       >
         <svg viewBox="0 0 12 12" className="w-3 h-3 text-[#000000] fill-current" aria-hidden="true">
           <path d="M6 3L10 8H2L6 3Z" />
         </svg>
-      </button>
-      <button
+      </motion.button>
+      <motion.button
         type="button"
+        whileTap={{ scale: 0.94 }}
         aria-label={`Decrease ${label}`}
         onPointerDown={(e) => startHold('down', e)}
         onPointerUp={stopHold}
@@ -125,12 +128,12 @@ export const TerracottaStepper: React.FC<TerracottaStepperProps> = ({
         onPointerCancel={stopHold}
         onContextMenu={hasHoldSupport ? (e) => e.preventDefault() : undefined}
         onClick={() => handleClick('down')}
-        className="w-7 h-5 rounded-md bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] active:scale-[0.94] flex items-center justify-center transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(232,111,58,0.28)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#FF9466] select-none touch-none"
+        className="w-7 h-5 rounded-md bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] flex items-center justify-center transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(232,111,58,0.28)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#FF9466] select-none touch-none"
       >
         <svg viewBox="0 0 12 12" className="w-3 h-3 text-[#000000] fill-current" aria-hidden="true">
           <path d="M6 9L2 4H10L6 9Z" />
         </svg>
-      </button>
+      </motion.button>
     </div>
   );
 };

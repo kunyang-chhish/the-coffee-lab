@@ -3,6 +3,7 @@ import type {
   BrewMath,
   BrewMethod,
   CalcMode,
+  ChartSolveContext,
   CoffeeVariety,
   CompositeBean,
   CompositionType,
@@ -17,6 +18,12 @@ import type {
 } from '../types/coffee';
 
 export const RETENTION_FACTOR = 2.0;
+
+const RATIO_EY_COEFF = 0.78;
+const CLICK_EY_COEFF = 0.52;
+const TEMP_EY_COEFF = 0.28;
+const AGIT_EY_COEFF = 0.032;
+const DRAWDOWN_EY_COEFF = 0.015;
 
 export function parseTimestampToSec(ts: string): number {
   if (!ts || typeof ts !== 'string') return 0;
@@ -193,7 +200,7 @@ export function computeExtractionModel(params: {
   const ratioClickAdj = brewMath.ratio <= 14.0 ? -1 : brewMath.ratio >= 18.5 ? 1 : 0;
 
   // Core Comandante C40 MK4 baseline anchor: 21 clicks (630 µm) for 18 g Light-Medium Washed Untabbed V60
-  const rawRecClicks = activeMethod.isCustom
+  const baseRawRecClicks = activeMethod.isCustom
     ? activeMethod.fixedClicks ?? 21
     : 21 +
       densityAdj +
@@ -203,17 +210,17 @@ export function computeExtractionModel(params: {
       activeMethod.clickOffset +
       bedDepthAdj +
       flavorClickAdj +
-      ratioClickAdj +
       paperClickBias +
       pdfClickBias;
+  const rawRecClicks = activeMethod.isCustom ? baseRawRecClicks : baseRawRecClicks + ratioClickAdj;
 
   // Hard guardrail: non-4:6 built-in V60 auto-recommendations stay within 17-26 clicks (510-780 µm)
-  const isCoarse46OrCustom = activeMethod.isCustom || activeMethod.id === 'kasuya_46';
+  const isCoarse46OrCustom = Boolean(activeMethod.isCustom || activeMethod.id === 'kasuya_46');
   const recommendedClicks = isCoarse46OrCustom
-    ? Math.max(15, Math.min(32, Math.round(rawRecClicks)))
+    ? Math.max(15, Math.min(35, Math.round(rawRecClicks)))
     : Math.max(17, Math.min(26, Math.round(rawRecClicks)));
   const activeClicks =
-    clickOverride !== null ? Math.max(15, Math.min(32, clickOverride)) : recommendedClicks;
+    clickOverride !== null ? Math.max(15, Math.min(35, clickOverride)) : recommendedClicks;
   const approxMicrons = activeClicks * 30;
 
   const flavorTempAdj = flavorSteering <= -50 ? 1 : flavorSteering >= 50 ? -1 : 0;
@@ -264,11 +271,11 @@ export function computeExtractionModel(params: {
   const defaultTargetRatio = Number(
     (activeTarget.targetEY / activeTarget.targetTDS + RETENTION_FACTOR).toFixed(1),
   );
-  const ratioEyDelta = (brewMath.ratio - defaultTargetRatio) * 0.78;
-  const clickEyDelta = (recommendedClicks - activeClicks) * 0.46;
-  const tempEyDelta = (activeTemp - recommendedTemp) * 0.26;
-  const agitationEyDelta = (activeAgitation - recommendedAgitation) * 0.022;
-  const drawdownEyDelta = (activeDrawdownSec - recommendedDrawdownSec) * 0.015;
+  const ratioEyDelta = (brewMath.ratio - defaultTargetRatio) * RATIO_EY_COEFF;
+  const clickEyDelta = (recommendedClicks - activeClicks) * CLICK_EY_COEFF;
+  const tempEyDelta = (activeTemp - recommendedTemp) * TEMP_EY_COEFF;
+  const agitationEyDelta = (activeAgitation - recommendedAgitation) * AGIT_EY_COEFF;
+  const drawdownEyDelta = (activeDrawdownSec - recommendedDrawdownSec) * DRAWDOWN_EY_COEFF;
 
   const estimatedEY = Math.max(
     14.0,
@@ -287,10 +294,9 @@ export function computeExtractionModel(params: {
     ),
   );
 
-  const rawTds =
-    brewMath.beverageYield > 0
-      ? (brewMath.dose * (estimatedEY / 100)) / (brewMath.beverageYield / 100)
-      : activeTarget.targetTDS;
+  // Exact mass-balance TDS aligned with SCA Control Chart iso-lines: TDS = EY / (Ratio - RETENTION_FACTOR)
+  const effectiveRatio = Math.max(1.0, brewMath.ratio - RETENTION_FACTOR);
+  const rawTds = estimatedEY / effectiveRatio;
   const estimatedTDS = Math.max(1.0, Math.min(1.8, Number(rawTds.toFixed(2))));
 
   let strengthLabel = 'Balanced';
@@ -348,33 +354,7 @@ export function computeExtractionModel(params: {
     ),
   };
 
-  let zoneLabel = 'SCA Ideal Sweet Spot';
-  let zoneColor = '#10B981';
-  if (estimatedEY < 18.0 && estimatedTDS < 1.15) {
-    zoneLabel = 'Weak & Under-Extracted';
-    zoneColor = '#38BDF8';
-  } else if (estimatedEY < 18.0 && estimatedTDS > 1.45) {
-    zoneLabel = 'Strong & Under-Extracted';
-    zoneColor = '#60A5FA';
-  } else if (estimatedEY < 18.0) {
-    zoneLabel = 'Under-Extracted · Sour';
-    zoneColor = '#38BDF8';
-  } else if (estimatedEY > 22.0 && estimatedTDS > 1.45) {
-    zoneLabel = 'Strong & Over-Extracted';
-    zoneColor = '#F43F5E';
-  } else if (estimatedEY > 22.0 && estimatedTDS < 1.15) {
-    zoneLabel = 'Weak & Over-Extracted';
-    zoneColor = '#FB7185';
-  } else if (estimatedEY > 22.0) {
-    zoneLabel = 'Over-Extracted · Dry';
-    zoneColor = '#F43F5E';
-  } else if (estimatedTDS > 1.45) {
-    zoneLabel = 'Ideal · Strong / Syrupy';
-    zoneColor = '#FF9466';
-  } else if (estimatedTDS < 1.15) {
-    zoneLabel = 'Ideal · Tea-Like / Clean';
-    zoneColor = '#A78BFA';
-  }
+  const { zoneLabel, zoneColor } = classifySCAZone(estimatedEY, estimatedTDS);
 
   const pours = activeMethod.buildPours(
     brewMath.totalWater,
@@ -407,6 +387,14 @@ export function computeExtractionModel(params: {
       tempOverride !== null ||
       agitationOverride !== null ||
       drawdownOverride !== null,
+    solveContext: {
+      targetBaseEY: activeTarget.targetEY,
+      defaultTargetRatio,
+      baseRawRecClicks,
+      isCoarse46OrCustom,
+      recommendedTemp,
+      recommendedAgitation,
+    },
   };
 }
 
@@ -450,31 +438,112 @@ export function getC40ParticleZone(clicks: number): {
   };
 }
 
-export function solveParametersFromChart(targetEY: number, targetTDS: number): {
+export function classifySCAZone(
+  ey: number,
+  tds: number,
+): { zoneLabel: string; zoneColor: string } {
+  if (ey < 18.0 && tds < 1.15) {
+    return { zoneLabel: 'Weak & Under-Extracted', zoneColor: '#38BDF8' };
+  }
+  if (ey < 18.0 && tds > 1.45) {
+    return { zoneLabel: 'Strong & Under-Extracted', zoneColor: '#60A5FA' };
+  }
+  if (ey < 18.0) {
+    return { zoneLabel: 'Under-Extracted · Sour', zoneColor: '#38BDF8' };
+  }
+  if (ey > 22.0 && tds > 1.45) {
+    return { zoneLabel: 'Strong & Over-Extracted', zoneColor: '#F43F5E' };
+  }
+  if (ey > 22.0 && tds < 1.15) {
+    return { zoneLabel: 'Weak & Over-Extracted', zoneColor: '#FB7185' };
+  }
+  if (ey > 22.0) {
+    return { zoneLabel: 'Over-Extracted · Dry', zoneColor: '#F43F5E' };
+  }
+  if (tds > 1.45) {
+    return { zoneLabel: 'Ideal · Strong / Syrupy', zoneColor: '#FF9466' };
+  }
+  if (tds < 1.15) {
+    return { zoneLabel: 'Ideal · Tea-Like / Clean', zoneColor: '#A78BFA' };
+  }
+  return { zoneLabel: 'SCA Ideal Sweet Spot', zoneColor: '#10B981' };
+}
+
+export function solveParametersFromChart(
+  targetEY: number,
+  targetTDS: number,
+  ctx?: ChartSolveContext,
+): {
   ratio: number;
   temp: number;
   clicks: number;
+  agitation: number;
 } {
-  const solvedRatio = targetEY / Math.max(1.0, targetTDS) + RETENTION_FACTOR;
-  const ratio = Math.max(12.0, Math.min(20.0, Number(solvedRatio.toFixed(1))));
+  const clampedEY = Math.max(14.0, Math.min(26.0, targetEY));
+  const clampedTDS = Math.max(1.0, Math.min(1.8, targetTDS));
 
-  const eyNorm = (targetEY - 14.0) / 12.0;
-  const temp = Math.max(84, Math.min(99, Math.round(85 + eyNorm * 14)));
+  // 1. Exact mass-balance brew ratio: Ratio = EY / TDS + RETENTION_FACTOR (2.0)
+  const solvedRatioRaw = clampedEY / Math.max(1.0, clampedTDS) + RETENTION_FACTOR;
+  const ratio = Math.max(12.0, Math.min(20.0, Number(solvedRatioRaw.toFixed(1))));
 
-  // Anchored on SCA Ideal Sweet Spot center (20.0% EY, 1.30% TDS -> 21 clicks / 630 µm).
-  // Sweet Spot corners (18-22% EY, 1.15-1.45% TDS) solve cleanly to 19-23 clicks,
-  // while extreme chart corners reach the full 15-32 click C40 MK4 range.
-  const u = (targetEY - 20.0) / 6.0;
-  const v = (targetTDS - 1.3) / 0.5;
-  const drive = 0.68 * u + 0.32 * v;
-  const rawClicks =
-    drive >= 0
-      ? 21 - (5.5 * drive + 0.8 * drive * drive)
-      : 21 + (3.5 * -drive + 10.5 * drive * drive);
+  // Baseline forward-model context (falls back to standard 21c / 94°C / 60% if omitted)
+  const targetBaseEY = ctx?.targetBaseEY ?? 20.0;
+  const defaultTargetRatio = ctx?.defaultTargetRatio ?? 16.5;
+  const baseRawRecClicks = ctx?.baseRawRecClicks ?? 21;
+  const isCoarse46OrCustom = ctx?.isCoarse46OrCustom ?? false;
+  const recTemp = ctx?.recommendedTemp ?? 94;
+  const recAgitation = ctx?.recommendedAgitation ?? 60;
 
-  const clicks = Math.max(15, Math.min(32, Math.round(rawClicks)));
+  // Match the exact recommendedClicks that computeExtractionModel will evaluate at this solved ratio
+  const ratioClickAdj = ratio <= 14.0 ? -1 : ratio >= 18.5 ? 1 : 0;
+  const rawRec = isCoarse46OrCustom ? baseRawRecClicks : baseRawRecClicks + ratioClickAdj;
+  const recClicks = isCoarse46OrCustom
+    ? Math.max(15, Math.min(35, Math.round(rawRec)))
+    : Math.max(17, Math.min(26, Math.round(rawRec)));
 
-  return { ratio, temp, clicks };
+  // 2. Compute exact extraction energy needed beyond ratio shift to reproduce clampedEY with zero snap-back
+  const ratioEyDelta = (ratio - defaultTargetRatio) * RATIO_EY_COEFF;
+  const neededEnergy = clampedEY - targetBaseEY - ratioEyDelta;
+
+  // Distribute energy smoothly across C40 clicks (56%), kettle temp (28%), and agitation (absorbs exact residual).
+  // Higher TDS lowers ratio -> negative ratioEyDelta -> increases neededEnergy -> naturally finer C40 clicks.
+  const tdsFineBias = (clampedTDS - 1.3) * 0.45;
+  let clicks = Math.max(
+    15,
+    Math.min(35, Math.round(recClicks - (neededEnergy * 0.56 + tdsFineBias) / CLICK_EY_COEFF)),
+  );
+  let temp = Math.max(
+    82,
+    Math.min(100, Math.round(recTemp + (neededEnergy * 0.28) / TEMP_EY_COEFF)),
+  );
+
+  // Solve agitation to close the exact residual so forward estimatedEY reproduces clampedEY
+  const calcResidual = (c: number, t: number, a: number) =>
+    neededEnergy -
+    (recClicks - c) * CLICK_EY_COEFF -
+    (t - recTemp) * TEMP_EY_COEFF -
+    (a - recAgitation) * AGIT_EY_COEFF;
+
+  let agitation = Math.max(
+    10,
+    Math.min(100, Math.round(recAgitation + calcResidual(clicks, temp, recAgitation) / AGIT_EY_COEFF)),
+  );
+
+  // If agitation reached its 10..100 clamp, spill remaining residual into temp & clicks, then re-polish agitation
+  let residual = calcResidual(clicks, temp, agitation);
+  if (Math.abs(residual) >= 0.14) {
+    temp = Math.max(82, Math.min(100, Math.round(temp + residual / TEMP_EY_COEFF)));
+    residual = calcResidual(clicks, temp, agitation);
+  }
+  if (Math.abs(residual) >= 0.26) {
+    clicks = Math.max(15, Math.min(35, Math.round(clicks - residual / CLICK_EY_COEFF)));
+    residual = calcResidual(clicks, temp, agitation);
+  }
+  if (Math.abs(residual) >= 0.02) {
+    agitation = Math.max(10, Math.min(100, Math.round(agitation + residual / AGIT_EY_COEFF)));
+  }
+
+  return { ratio, temp, clicks, agitation };
 }
 
 export function buildTimerSchedule(pours: PourStep[], activeDrawdownSec: number): TimedPourStep[] {

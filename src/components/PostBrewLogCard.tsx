@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Clock, NotebookPen, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type {
   BrewMath,
@@ -156,7 +156,7 @@ export const PostBrewLogCard: React.FC<PostBrewLogCardProps> = ({
       reason = `Captured drawdown was ${drawdownDeltaSec}s slower than target ${model.formattedDrawdown}.`;
     }
 
-    const nextClicks = Math.max(15, Math.min(32, model.activeClicks + clickDelta));
+    const nextClicks = Math.max(15, Math.min(35, model.activeClicks + clickDelta));
     const nextTemp = Math.max(82, Math.min(100, model.activeTemp + tempDelta));
     const appliedClickDelta = nextClicks - model.activeClicks;
     const appliedTempDelta = nextTemp - model.activeTemp;
@@ -256,17 +256,18 @@ export const PostBrewLogCard: React.FC<PostBrewLogCardProps> = ({
           </div>
         </div>
 
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.97 }}
           onClick={() => setCapturedDrawdownSec(elapsedSec)}
-          className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all active:scale-[0.97] whitespace-nowrap border ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap border ${
             capturedDrawdownSec !== null
               ? 'bg-[#E86F3A]/15 backdrop-blur-md border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466]'
               : 'bg-[#C86D44]/20 border-[#C86D44]/70 text-[#FF9466] hover:bg-[#C86D44]/30'
           }`}
         >
           {capturedDrawdownSec !== null ? 'Recapture Time' : 'Capture Time'}
-        </button>
+        </motion.button>
       </div>
 
       {/* Cup Balance Diagnosis (3 Tactile Pills) */}
@@ -312,45 +313,58 @@ export const PostBrewLogCard: React.FC<PostBrewLogCardProps> = ({
       />
 
       {/* Smart "Dial-In Next Cup" Suggestion Banner */}
-      {suggestion && (
-        <div className="rounded-2xl bg-[#C86D44]/12 border border-[#C86D44]/50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#FF9466]">
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>Dial-In Next Cup</span>
-            </div>
-            <p className="text-xs font-semibold text-zinc-100 leading-snug">
-              {suggestion.headline}
-            </p>
-            <p className="text-[11px] text-zinc-400 leading-relaxed">{suggestion.reason}</p>
-            {suggestion.canApply && (
-              <p className="text-[10px] font-mono text-[#FF9466]/90">
-                Target: {model.activeClicks}c → {suggestion.nextClicks}c · {model.activeTemp}°C →{' '}
-                {suggestion.nextTemp}°C
-              </p>
-            )}
-          </div>
+      <AnimatePresence initial={false}>
+        {suggestion && (
+          <motion.div
+            key="dial-in-suggestion"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="rounded-2xl bg-[#C86D44]/12 border border-[#C86D44]/50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#FF9466]">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>Dial-In Next Cup</span>
+                </div>
+                <p className="text-xs font-semibold text-zinc-100 leading-snug">
+                  {suggestion.headline}
+                </p>
+                <p className="text-[11px] text-zinc-400 leading-relaxed">{suggestion.reason}</p>
+                {suggestion.canApply && (
+                  <p className="text-[10px] font-mono text-[#FF9466]/90">
+                    Target: {model.activeClicks}c → {suggestion.nextClicks}c · {model.activeTemp}°C →{' '}
+                    {suggestion.nextTemp}°C
+                  </p>
+                )}
+              </div>
 
-          {suggestion.canApply && (
-            <button
-              type="button"
-              onClick={() =>
-                onApplyDialIn(suggestion.nextClicks, suggestion.nextTemp, suggestion.headline)
-              }
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466] text-xs font-semibold hover:bg-[#E86F3A]/25 active:scale-[0.97] transition-all whitespace-nowrap shrink-0"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Apply to Lab</span>
-            </button>
-          )}
-        </div>
-      )}
+              {suggestion.canApply && (
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() =>
+                    onApplyDialIn(suggestion.nextClicks, suggestion.nextTemp, suggestion.headline)
+                  }
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466] text-xs font-semibold hover:bg-[#E86F3A]/25 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Apply to Lab</span>
+                </motion.button>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Save to Post-Brew Log CTA */}
-      <button
+      <motion.button
         type="button"
+        whileTap={{ scale: 0.97 }}
         onClick={handleSave}
-        className="w-full py-3 px-4 rounded-2xl bg-[#C86D44] hover:bg-[#E86F3A] active:scale-[0.99] text-[#09090B] font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-[0_6px_22px_rgba(200,109,68,0.3)]"
+        className="w-full py-3 px-4 rounded-2xl bg-[#C86D44] hover:bg-[#E86F3A] text-[#09090B] font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 shadow-[0_6px_22px_rgba(200,109,68,0.3)]"
       >
         {justSaved ? (
           <>
@@ -363,7 +377,7 @@ export const PostBrewLogCard: React.FC<PostBrewLogCardProps> = ({
             <span>Save to Post-Brew Log</span>
           </>
         )}
-      </button>
+      </motion.button>
     </motion.section>
   );
 };
