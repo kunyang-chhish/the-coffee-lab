@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+@custom-variant phone-land (@media (orientation: landscape) and (min-width: 640px));
+@custom-variant phone-land-wide (@media (orientation: landscape) and (min-width: 820px));
+
+@media (orientation: landscape) and (min-width: 640px) {
+  .landscape-shell-container {
+    max-width: 64rem;
+    padding-left: max(1.5rem, env(safe-area-inset-left));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
+  }
+}
+
 :root {
   color-scheme: dark;
   --bg-obsidian: #11100F;

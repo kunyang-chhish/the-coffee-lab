@@ -1,6 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
+import { ChevronDown } from 'lucide-react';
 import {
+  CUSTOM_VARIETY_ID,
   GROUPED_COUNTRIES,
   PROCESSES,
   ROAST_LEVELS,
@@ -8,8 +10,10 @@ import {
   VARIETIES,
 } from '../data/coffeeAtlas';
 import type { AtlasCountry, CompositionType } from '../types/coffee';
+import { resolveVarietiesProfile } from '../utils/extractionPhysics';
 import { AppDropdown, type AppDropdownGroup, type AppDropdownOption } from '../components/AppDropdown';
-import { CoffeeBeanIcon } from '../components/CoffeeBeanIcon';
+import { RoastSpectrumSelector } from '../components/RoastSpectrumSelector';
+import { VarietalPickerSheet } from '../components/VarietalPickerSheet';
 
 interface OriginScreenProps {
   composition: CompositionType;
@@ -18,8 +22,8 @@ interface OriginScreenProps {
   onChangeBlendSplitA: (val: number) => void;
   countryAId: string;
   onChangeCountryA: (id: string) => void;
-  varietyAId: string;
-  onChangeVarietyA: (id: string) => void;
+  varietyAIds: string[];
+  onChangeVarietyAIds: (ids: string[]) => void;
   customVarietyA: string;
   onChangeCustomVarietyA: (val: string) => void;
   processAId: string;
@@ -40,83 +44,8 @@ interface OriginScreenProps {
   selectedCountryB: AtlasCountry | null;
   isOriginComplete: boolean;
   onContinue: () => void;
+  onVarietalSheetOpenChange?: (open: boolean) => void;
 }
-
-/** 4-Axis SVG Sensory Radar for the Origin Hero */
-const SensoryRadar: React.FC<{
-  sweetness: number;
-  acidity: number;
-  clarity: number;
-  body: number;
-  hasSelection: boolean;
-}> = ({ sweetness, acidity, clarity, body, hasSelection }) => {
-  const cx = 74;
-  const cy = 68;
-  const maxR = 44;
-
-  const norm = (v: number) => Math.max(0.18, Math.min(1, v / 100)) * maxR;
-  const topY = cy - norm(acidity);
-  const rightX = cx + norm(sweetness);
-  const botY = cy + norm(body);
-  const leftX = cx - norm(clarity);
-
-  const polygonPoints = `${cx},${topY} ${rightX},${cy} ${cx},${botY} ${leftX},${cy}`;
-
-  return (
-    <svg viewBox="0 0 148 136" className="w-36 h-32 sm:w-40 sm:h-36 shrink-0" aria-hidden="true">
-      {/* Concentric diamond guide rings */}
-      {[1, 0.66, 0.33].map((scale) => {
-        const r = maxR * scale;
-        return (
-          <polygon
-            key={scale}
-            points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`}
-            fill="none"
-            stroke="rgba(255,255,255,0.09)"
-            strokeWidth="1"
-          />
-        );
-      })}
-      {/* Axis hairlines */}
-      <line x1={cx} y1={cy - maxR} x2={cx} y2={cy + maxR} stroke="rgba(255,255,255,0.08)" />
-      <line x1={cx - maxR} y1={cy} x2={cx + maxR} y2={cy} stroke="rgba(255,255,255,0.08)" />
-
-      {/* Live Sensory Polygon */}
-      <polygon
-        points={polygonPoints}
-        fill={hasSelection ? 'rgba(232,111,58,0.28)' : 'rgba(255,255,255,0.05)'}
-        stroke={hasSelection ? '#FF9466' : 'rgba(255,255,255,0.22)'}
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-        style={{ transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)' }}
-      />
-
-      {/* Vertex dots */}
-      {hasSelection && (
-        <>
-          <circle cx={cx} cy={topY} r="2.8" fill="#FF9466" />
-          <circle cx={rightX} cy={cy} r="2.8" fill="#FF9466" />
-          <circle cx={cx} cy={botY} r="2.8" fill="#FF9466" />
-          <circle cx={leftX} cy={cy} r="2.8" fill="#FF9466" />
-        </>
-      )}
-
-      {/* Axis labels */}
-      <text x={cx} y="14" textAnchor="middle" fill="#A1A1AA" fontSize="8" fontFamily="JetBrains Mono, monospace">
-        ACID
-      </text>
-      <text x="142" y={cy + 3} textAnchor="end" fill="#A1A1AA" fontSize="8" fontFamily="JetBrains Mono, monospace">
-        SWT
-      </text>
-      <text x={cx} y="128" textAnchor="middle" fill="#A1A1AA" fontSize="8" fontFamily="JetBrains Mono, monospace">
-        BODY
-      </text>
-      <text x="6" y={cy + 3} textAnchor="start" fill="#A1A1AA" fontSize="8" fontFamily="JetBrains Mono, monospace">
-        CLR
-      </text>
-    </svg>
-  );
-};
 
 export const OriginScreen: React.FC<OriginScreenProps> = ({
   composition,
@@ -125,8 +54,8 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
   onChangeBlendSplitA,
   countryAId,
   onChangeCountryA,
-  varietyAId,
-  onChangeVarietyA,
+  varietyAIds,
+  onChangeVarietyAIds,
   customVarietyA,
   onChangeCustomVarietyA,
   processAId,
@@ -147,8 +76,30 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
   selectedCountryB,
   isOriginComplete,
   onContinue,
+  onVarietalSheetOpenChange,
 }) => {
+  const [varietalSheetOpen, setVarietalSheetOpen] = useState(false);
+
+  const setSheetOpen = (next: boolean) => {
+    setVarietalSheetOpen(next);
+    onVarietalSheetOpenChange?.(next);
+  };
+
   const blendPct = `${((blendSplitA - 5) / 90) * 100}%`;
+
+  const resolvedVarietyA = useMemo(
+    () =>
+      resolveVarietiesProfile(
+        composition === 'single' ? varietyAIds : varietyAIds.slice(0, 1),
+        customVarietyA,
+      ),
+    [composition, varietyAIds, customVarietyA],
+  );
+
+  const resolvedVarietyB = useMemo(
+    () => resolveVarietiesProfile(varietyBId ? [varietyBId] : [], customVarietyB),
+    [varietyBId, customVarietyB],
+  );
 
   // Compute live preview sensory stats for the Origin Hero Card
   const heroMetrics = useMemo(() => {
@@ -168,24 +119,27 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
     const baseB = cB || cA!;
 
     const clamp = (v: number) => Math.max(15, Math.min(98, Math.round(v)));
-    const density = Math.round((baseA.density * wA + baseB.density * wB) * 100);
+    const rawDensity =
+      (baseA.density + resolvedVarietyA.densityMod) * wA +
+      (baseB.density + resolvedVarietyB.densityMod) * wB;
+    const density = Math.max(40, Math.min(100, Math.round(rawDensity * 100)));
     const sweetness = clamp(
-      baseA.bias.sweetness * wA +
-        baseB.bias.sweetness * wB +
+      (baseA.bias.sweetness + resolvedVarietyA.sweetnessMod) * wA +
+        (baseB.bias.sweetness + resolvedVarietyB.sweetnessMod) * wB +
         (pA?.shift.sweetness ?? 0) * wA +
         (pB?.shift.sweetness ?? 0) * wB +
         (r?.shift.sweetness ?? 0) * 0.5,
     );
     const acidity = clamp(
-      baseA.bias.acidity * wA +
-        baseB.bias.acidity * wB +
+      (baseA.bias.acidity + resolvedVarietyA.acidityMod) * wA +
+        (baseB.bias.acidity + resolvedVarietyB.acidityMod) * wB +
         (pA?.shift.acidity ?? 0) * wA +
         (pB?.shift.acidity ?? 0) * wB +
         (r?.shift.acidity ?? 0) * 0.5,
     );
     const clarity = clamp(
-      baseA.bias.clarity * wA +
-        baseB.bias.clarity * wB +
+      (baseA.bias.clarity + resolvedVarietyA.clarityMod) * wA +
+        (baseB.bias.clarity + resolvedVarietyB.clarityMod) * wB +
         (pA?.shift.clarity ?? 0) * wA +
         (pB?.shift.clarity ?? 0) * wB +
         (r?.shift.clarity ?? 0) * 0.5,
@@ -199,7 +153,17 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
     );
 
     return { density, sweetness, acidity, clarity, body, active: true };
-  }, [selectedCountryA, selectedCountryB, processAId, processBId, roastId, composition, blendSplitA]);
+  }, [
+    selectedCountryA,
+    selectedCountryB,
+    resolvedVarietyA,
+    resolvedVarietyB,
+    processAId,
+    processBId,
+    roastId,
+    composition,
+    blendSplitA,
+  ]);
 
   const countryGroups = useMemo<AppDropdownGroup[]>(
     () =>
@@ -239,9 +203,11 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
       : 'ORIGIN & TERROIR';
 
   return (
-    <div className="space-y-6 pb-20">
-      {/* FULL-BLEED EDITORIAL ORIGIN HERO CARD */}
-      <section className="relative lab-card rounded-3xl p-5 sm:p-7 overflow-hidden">
+    <div className="space-y-5 pb-20 phone-land:space-y-0 phone-land:grid phone-land:grid-cols-12 phone-land:gap-5 phone-land:items-start phone-land:pb-20">
+      {/* LEFT COLUMN (Landscape col-span-6): Origin & Terroir Card + Origin & Cultivar Selectors */}
+      <div className="space-y-5 phone-land:col-span-6 phone-land:space-y-4 phone-land:min-w-0">
+      {/* COMPACT EDITORIAL ORIGIN & TERROIR HERO CARD */}
+      <section className="relative lab-card rounded-3xl p-4 sm:p-5 overflow-hidden">
         {/* Ambient radial glow inside hero */}
         <div
           aria-hidden="true"
@@ -253,7 +219,7 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
         />
 
         {/* Composition Mode Switch inside Hero */}
-        <div className="relative z-10 flex items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
+        <div className="relative z-10 flex items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
           <div className="inline-flex bg-[#070709]/90 p-0.5 rounded-xl border border-white/[0.08] text-[11px]">
             {(
               [
@@ -285,55 +251,43 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
           </div>
         </div>
 
-        {/* Editorial Split-View: Country Display Title + Live Density/Sensory Radar */}
-        <div className="relative z-10 pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-          <div className="space-y-3 min-w-0 flex-1">
-            <div>
-              <p className="text-[11px] font-mono tracking-wider text-[#FF9466] uppercase">
-                {heroRegion}
-              </p>
-              <h2 className="mt-1 text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-50 leading-tight text-balance">
-                {heroTitle}
-              </h2>
-            </div>
-
-            {/* Live Density + Mini Bar Metrics */}
-            <div className="grid grid-cols-3 gap-2.5 max-w-sm pt-1">
-              <div className="scale-bezel border border-white/[0.08] rounded-xl px-3 py-2">
-                <span className="block text-[9px] font-mono text-zinc-500">DENSITY</span>
-                <span className="text-base font-mono font-bold text-[#FF9466]">
-                  {heroMetrics.active ? heroMetrics.density : '—'}
-                </span>
-              </div>
-              <div className="scale-bezel border border-white/[0.08] rounded-xl px-3 py-2">
-                <span className="block text-[9px] font-mono text-zinc-500">ACIDITY</span>
-                <span className="text-base font-mono font-bold text-zinc-100">
-                  {heroMetrics.active ? `${heroMetrics.acidity}` : '—'}
-                </span>
-              </div>
-              <div className="scale-bezel border border-white/[0.08] rounded-xl px-3 py-2">
-                <span className="block text-[9px] font-mono text-zinc-500">CLARITY</span>
-                <span className="text-base font-mono font-bold text-zinc-100">
-                  {heroMetrics.active ? `${heroMetrics.clarity}` : '—'}
-                </span>
-              </div>
-            </div>
+        {/* Country Display Title + Compact Metric Boxes */}
+        <div className="relative z-10 pt-3.5 space-y-3">
+          <div>
+            <p className="text-[11px] font-mono tracking-wider text-[#FF9466] uppercase">
+              {heroRegion}
+            </p>
+            <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50 leading-tight text-balance">
+              {heroTitle}
+            </h2>
           </div>
 
-          <div className="self-center sm:self-auto">
-            <SensoryRadar
-              sweetness={heroMetrics.sweetness}
-              acidity={heroMetrics.acidity}
-              clarity={heroMetrics.clarity}
-              body={heroMetrics.body}
-              hasSelection={heroMetrics.active}
-            />
+          {/* Live Density + Acidity + Clarity Metric Boxes */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="scale-bezel border border-white/[0.08] rounded-xl px-3 py-2">
+              <span className="block text-[9px] font-mono text-zinc-500">DENSITY</span>
+              <span className="text-base font-mono font-bold text-[#FF9466]">
+                {heroMetrics.active ? heroMetrics.density : '—'}
+              </span>
+            </div>
+            <div className="scale-bezel border border-white/[0.08] rounded-xl px-3 py-2">
+              <span className="block text-[9px] font-mono text-zinc-500">ACIDITY</span>
+              <span className="text-base font-mono font-bold text-[#FF9466]">
+                {heroMetrics.active ? `${heroMetrics.acidity}` : '—'}
+              </span>
+            </div>
+            <div className="scale-bezel border border-white/[0.08] rounded-xl px-3 py-2">
+              <span className="block text-[9px] font-mono text-zinc-500">CLARITY</span>
+              <span className="text-base font-mono font-bold text-[#FF9466]">
+                {heroMetrics.active ? `${heroMetrics.clarity}` : '—'}
+              </span>
+            </div>
           </div>
         </div>
 
         {/* Lowercase <country>: <characteristics> Tasting Note Banner */}
         {(selectedCountryA || (composition === 'blend' && selectedCountryB)) && (
-          <div className="relative z-10 mt-5 pt-4 border-t border-white/[0.08] space-y-1.5 text-xs text-zinc-400 leading-relaxed">
+          <div className="relative z-10 mt-3.5 pt-3 border-t border-white/[0.08] space-y-1 text-xs text-zinc-400 leading-relaxed">
             {selectedCountryA && (
               <p>
                 <span className="lowercase text-[#FF9466] font-medium">
@@ -387,36 +341,71 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
             {composition === 'single' ? 'Origin & Cultivar' : `Component A · ${blendSplitA}%`}
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 phone-land:grid-cols-2 gap-3 phone-land:gap-2.5">
             <AppDropdown
               id="country-a"
               ariaLabel="Origin Country"
               value={countryAId}
-              placeholder="Select origin..."
+              placeholder="Origin"
               groups={countryGroups}
               onChange={onChangeCountryA}
             />
 
-            <AppDropdown
-              id="variety-a"
-              ariaLabel="Variety or Cultivar"
-              value={varietyAId}
-              placeholder="Select variety..."
-              options={varietyOptions}
-              onChange={onChangeVarietyA}
-            />
+            {composition === 'single' ? (
+              <button
+                id="variety-a"
+                type="button"
+                aria-label="Variety or Cultivar"
+                aria-haspopup="dialog"
+                aria-expanded={varietalSheetOpen}
+                onClick={() => setSheetOpen(true)}
+                className={`w-full phone-land:col-span-2 phone-land:order-3 bg-[#111216] border rounded-xl px-3.5 py-3 text-left flex items-center justify-between gap-2.5 transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:border-[#E86F3A] cursor-pointer ${
+                  varietalSheetOpen
+                    ? 'border-[#E86F3A]/70 shadow-[0_0_22px_rgba(232,111,58,0.16)]'
+                    : varietyAIds.length > 0
+                    ? 'border-white/15 hover:border-white/25'
+                    : 'border-white/10 hover:border-white/20'
+                }`}
+              >
+                <span
+                  className={`text-sm font-medium truncate flex-1 min-w-0 ${
+                    varietyAIds.length > 0 ? 'text-zinc-100' : 'text-zinc-500'
+                  }`}
+                >
+                  {varietyAIds.length > 0
+                    ? resolvedVarietyA.displayLabel
+                    : 'Varietal(s)'}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-[#E86F3A] shrink-0 transition-transform duration-200 ${
+                    varietalSheetOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+            ) : (
+              <AppDropdown
+                id="variety-a"
+                ariaLabel="Variety or Cultivar"
+                value={varietyAIds[0] ?? ''}
+                placeholder="Varietal"
+                options={varietyOptions}
+                onChange={(val) => onChangeVarietyAIds(val ? [val] : [])}
+                className="phone-land:col-span-2 phone-land:order-3"
+              />
+            )}
 
             <AppDropdown
               id="process-a"
               ariaLabel="Processing Method"
               value={processAId}
-              placeholder="Select process..."
+              placeholder="Process"
               options={processOptions}
               onChange={onChangeProcessA}
+              className="phone-land:order-2"
             />
           </div>
 
-          {varietyAId === 'custom' && (
+          {varietyAIds.includes(CUSTOM_VARIETY_ID) && (
             <input
               type="text"
               placeholder="Enter custom cultivar name..."
@@ -434,12 +423,12 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
               Component B · {100 - blendSplitA}%
             </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 phone-land:grid-cols-2 gap-3 phone-land:gap-2.5">
               <AppDropdown
                 id="country-b"
                 ariaLabel="Origin Country B"
                 value={countryBId}
-                placeholder="Select origin..."
+                placeholder="Origin"
                 groups={countryGroups}
                 onChange={onChangeCountryB}
               />
@@ -448,18 +437,20 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
                 id="variety-b"
                 ariaLabel="Variety B"
                 value={varietyBId}
-                placeholder="Select variety..."
+                placeholder="Varietal"
                 options={varietyOptions}
                 onChange={onChangeVarietyB}
+                className="phone-land:col-span-2 phone-land:order-3"
               />
 
               <AppDropdown
                 id="process-b"
                 ariaLabel="Processing Method B"
                 value={processBId}
-                placeholder="Select process..."
+                placeholder="Process"
                 options={processOptions}
                 onChange={onChangeProcessB}
+                className="phone-land:order-2"
               />
             </div>
 
@@ -475,58 +466,17 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
           </div>
         )}
       </section>
+      </div>
 
-      {/* 2x2 TACTILE GLASS TILES: ROAST & TARGET CUP PROFILE */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Roast Development Glass Tiles */}
-        <div className="space-y-3">
-          <h3 className="text-xs font-semibold tracking-wide text-zinc-300 uppercase font-mono">
-            Roast Development
-          </h3>
-          <div className="grid grid-cols-2 gap-2.5">
-            {ROAST_LEVELS.map((r, index) => {
-              const selected = r.id === roastId;
-              const isLastOdd = index === ROAST_LEVELS.length - 1;
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => onChangeRoast(r.id)}
-                  className={`${
-                    isLastOdd ? 'col-span-2' : ''
-                  } rounded-2xl p-3.5 text-left flex items-center justify-between gap-3 active:scale-[0.98] transition-all ${
-                    selected
-                      ? 'bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466]'
-                      : 'bg-[#111216]/80 border border-white/[0.06] hover:border-white/[0.14]'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <CoffeeBeanIcon roastId={r.id} className="w-7 h-7 sm:w-8 sm:h-8" />
-                    <div className="min-w-0">
-                      <div
-                        className={`text-xs font-semibold truncate ${
-                          selected ? 'text-[#FF9466]' : 'text-zinc-100'
-                        }`}
-                      >
-                        {r.name}
-                      </div>
-                      <div
-                        className={`text-[10px] truncate ${
-                          selected ? 'text-[#FF9466]/75' : 'text-zinc-500'
-                        }`}
-                      >
-                        {r.subtitle}
-                      </div>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+      {/* RIGHT COLUMN (Landscape col-span-6): Roast Development, Target Cup Profile & Continue CTA */}
+      <div className="space-y-5 phone-land:col-span-6 phone-land:space-y-4 phone-land:min-w-0">
+      {/* ROAST SPECTRUM SELECTOR & TARGET CUP PROFILE */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 phone-land:grid-cols-1! gap-6 phone-land:gap-4 items-start">
+        {/* Horizontal 5-Step Roast Development Spectrum */}
+        <RoastSpectrumSelector roastId={roastId} onChangeRoast={onChangeRoast} />
 
         {/* 2x2 Target Cup Profile Glass Tiles */}
-        <div className="space-y-3">
+        <div className="space-y-3 phone-land:space-y-2.5">
           <h3 className="text-xs font-semibold tracking-wide text-zinc-300 uppercase font-mono">
             Target Cup Profile
           </h3>
@@ -538,7 +488,7 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
                   key={t.id}
                   type="button"
                   onClick={() => onChangeTarget(t.id)}
-                  className={`rounded-2xl p-4 text-left flex flex-col justify-between min-h-[104px] active:scale-[0.98] transition-all ${
+                  className={`rounded-2xl p-4 phone-land:p-3 text-left flex flex-col justify-between min-h-[104px] phone-land:min-h-[82px] active:scale-[0.98] transition-all ${
                     selected
                       ? 'bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466]'
                       : 'bg-[#111216]/80 border border-white/[0.06] hover:border-white/[0.14]'
@@ -552,7 +502,7 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
                     {t.name}
                   </span>
                   <p
-                    className={`text-[11px] leading-relaxed mt-2 ${
+                    className={`text-[11px] leading-relaxed mt-2 phone-land:mt-1.5 ${
                       selected ? 'text-[#FF9466]/80' : 'text-zinc-400'
                     }`}
                   >
@@ -566,13 +516,13 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
       </section>
 
       {/* CONTINUE TO LAB ACTION BAR (inactive/disabled until all Origin fields are selected) */}
-      <div className="pt-2">
+      <div className="pt-2 phone-land:pt-0">
         <motion.button
           type="button"
           disabled={!isOriginComplete}
           whileTap={isOriginComplete ? { scale: 0.97 } : undefined}
           onClick={onContinue}
-          className={`w-full py-4 px-5 rounded-2xl bg-[#E86F3A] text-[#070709] font-semibold text-sm transition-colors flex items-center justify-center gap-2 ${
+          className={`w-full py-4 phone-land:py-3.5 px-5 rounded-2xl bg-[#E86F3A] text-[#070709] font-semibold text-sm transition-colors flex items-center justify-center gap-2 ${
             isOriginComplete
               ? 'hover:bg-[#F47E4A] active:bg-[#C25222] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_10px_32px_rgba(232,111,58,0.42)]'
               : 'opacity-40 cursor-not-allowed'
@@ -582,6 +532,20 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
           <span aria-hidden="true">→</span>
         </motion.button>
       </div>
+      </div>
+
+      {/* Almost Full-Screen Multi-Select Varietal Picker Sheet (Single Origin) */}
+      <VarietalPickerSheet
+        isOpen={composition === 'single' && varietalSheetOpen}
+        selectedIds={varietyAIds}
+        customVarietyName={customVarietyA}
+        onCancel={() => setSheetOpen(false)}
+        onConfirm={(nextIds, nextCustomName) => {
+          onChangeVarietyAIds(nextIds);
+          onChangeCustomVarietyA(nextCustomName);
+          setSheetOpen(false);
+        }}
+      />
     </div>
   );
 };

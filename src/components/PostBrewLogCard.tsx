@@ -2,12 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Clock, NotebookPen, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type {
+  AxleMode,
   BrewMath,
   BrewMethod,
   CompositeBean,
   ExtractionModel,
   TasteDiagnosis,
 } from '../types/coffee';
+import { MASAI_RED_TEXT_STYLE, formatClicksUnit, toDisplayClicks } from '../utils/axleMode';
 import { formatSeconds } from '../utils/extractionPhysics';
 import { SCAFlavourSelector } from './SCAFlavourSelector';
 
@@ -19,6 +21,7 @@ export interface PostBrewDraftPayload {
 }
 
 interface PostBrewLogCardProps {
+  axleMode: AxleMode;
   elapsedSec: number;
   activeMethod: BrewMethod;
   compositeBean: CompositeBean;
@@ -68,6 +71,7 @@ const DIAGNOSIS_OPTIONS: Array<{
 ];
 
 export const PostBrewLogCard: React.FC<PostBrewLogCardProps> = ({
+  axleMode,
   elapsedSec,
   model,
   onApplyDialIn,
@@ -163,10 +167,12 @@ export const PostBrewLogCard: React.FC<PostBrewLogCardProps> = ({
 
     const parts: string[] = [];
     if (appliedClickDelta !== 0) {
+      const displayDelta = axleMode === 'redclix' ? Math.round(appliedClickDelta * 2) : appliedClickDelta;
       parts.push(
-        `${appliedClickDelta > 0 ? `+${appliedClickDelta}` : appliedClickDelta} C40 ${
-          Math.abs(appliedClickDelta) === 1 ? 'click' : 'clicks'
-        } (${appliedClickDelta < 0 ? 'finer' : 'coarser'})`,
+        `${displayDelta > 0 ? `+${displayDelta}` : displayDelta} C40 ${formatClicksUnit(
+          axleMode,
+          Math.abs(displayDelta),
+        )} (${appliedClickDelta < 0 ? 'finer' : 'coarser'})`,
       );
     }
     if (appliedTempDelta !== 0) {
@@ -187,7 +193,7 @@ export const PostBrewLogCard: React.FC<PostBrewLogCardProps> = ({
       reason,
       canApply: parts.length > 0,
     };
-  }, [diagnosis, capturedDrawdownSec, drawdownDeltaSec, model.activeClicks, model.activeTemp, model.formattedDrawdown]);
+  }, [axleMode, diagnosis, capturedDrawdownSec, drawdownDeltaSec, model.activeClicks, model.activeTemp, model.formattedDrawdown]);
 
   const handleSave = () => {
     const finalDiagnosis: TasteDiagnosis = diagnosis ?? 'balanced';
@@ -222,7 +228,14 @@ export const PostBrewLogCard: React.FC<PostBrewLogCardProps> = ({
           </div>
         </div>
         <span className="text-[10px] font-mono text-zinc-400 shrink-0">
-          {model.activeClicks}c · {model.activeTemp}°C
+          <span
+            className={axleMode === 'redclix' ? 'font-semibold' : 'text-[#F4F4F6]'}
+            style={axleMode === 'redclix' ? MASAI_RED_TEXT_STYLE : undefined}
+          >
+            {toDisplayClicks(model.activeClicks, axleMode)}
+            {axleMode === 'redclix' ? ' Red Clix' : 'c'}
+          </span>{' '}
+          · {model.activeTemp}°C
         </span>
       </div>
 
@@ -335,8 +348,17 @@ export const PostBrewLogCard: React.FC<PostBrewLogCardProps> = ({
                 <p className="text-[11px] text-zinc-400 leading-relaxed">{suggestion.reason}</p>
                 {suggestion.canApply && (
                   <p className="text-[10px] font-mono text-[#FF9466]/90">
-                    Target: {model.activeClicks}c → {suggestion.nextClicks}c · {model.activeTemp}°C →{' '}
-                    {suggestion.nextTemp}°C
+                    Target:{' '}
+                    <span
+                      style={axleMode === 'redclix' ? MASAI_RED_TEXT_STYLE : undefined}
+                      className={axleMode === 'redclix' ? 'font-semibold' : undefined}
+                    >
+                      {toDisplayClicks(model.activeClicks, axleMode)}
+                      {axleMode === 'redclix' ? ' Red Clix' : 'c'} →{' '}
+                      {toDisplayClicks(suggestion.nextClicks, axleMode)}
+                      {axleMode === 'redclix' ? ' Red Clix' : 'c'}
+                    </span>{' '}
+                    · {model.activeTemp}°C → {suggestion.nextTemp}°C
                   </p>
                 )}
               </div>

@@ -1,8 +1,9 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Minus, ChevronDown, Plus, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Minus, ChevronDown, Plus, Volume2, VolumeX } from 'lucide-react';
 import { BUILTIN_BREW_METHODS } from '../data/brewMethods';
 import type {
+  AxleMode,
   BrewMath,
   BrewMethod,
   CalcMode,
@@ -16,11 +17,19 @@ import type {
 import { AppDropdown, type AppDropdownGroup } from '../components/AppDropdown';
 import { CupCalibrationVisual } from '../components/CupCalibrationVisual';
 import { SCAControlChart } from '../components/SCAControlChart';
-import { SensoryRadarChart } from '../components/SensoryRadarChart';
 import { TerracottaStepper } from '../components/TerracottaStepper';
+import {
+  MASAI_RED_TEXT_STYLE,
+  formatClicksUnit,
+  normalizeStandardClicks,
+  toDisplayClicks,
+} from '../utils/axleMode';
 import { getC40ParticleZone } from '../utils/extractionPhysics';
 
 interface SensoryLabScreenProps {
+  onBack: () => void;
+  backLabel: string;
+  axleMode: AxleMode;
   compositeBean: CompositeBean;
   activeRoast: RoastLevel;
   activeTarget: SensoryTarget;
@@ -66,6 +75,9 @@ interface SensoryLabScreenProps {
 }
 
 export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
+  onBack,
+  backLabel,
+  axleMode,
   compositeBean,
   activeRoast,
   activeTarget,
@@ -102,14 +114,11 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
   onChangeAgitationOverride,
   drawdownOverride,
   onChangeDrawdownOverride,
-  flavorSteering,
-  onChangeFlavorSteering,
   paperType,
   soundEnabled,
   onToggleSound,
   onLaunchBrewTimer,
 }) => {
-  const [heroView, setHeroView] = useState<'chart' | 'radar'>('chart');
   const [pourDrawerOpen, setPourDrawerOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -166,21 +175,34 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
 
   const ratioPct = ((brewMath.ratio - 12.0) / 8.0) * 100;
   const clicksPct = ((model.activeClicks - 15) / 20) * 100;
+  const isRedClix = axleMode === 'redclix';
+  const displayClicks = toDisplayClicks(model.activeClicks, axleMode);
+  const clickStepDelta = isRedClix ? 0.5 : 1;
   const particleZone = getC40ParticleZone(model.activeClicks);
   const tempPct = ((model.activeTemp - 82) / 18) * 100;
   const agitationPct = ((model.activeAgitation - 10) / 90) * 100;
   const drawdownPct = ((model.activeDrawdownSec - 105) / 205) * 100;
-  const flavorPct = ((flavorSteering + 100) / 200) * 100;
 
   return (
-    <div className="space-y-5 pb-24">
-      {/* Compact Active Lot Strip + Chime Button */}
+    <div className="space-y-5 pb-24 phone-land:space-y-4">
+      {/* Compact Active Lot Strip + Back & Chime Buttons */}
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-zinc-100 truncate">{compositeBean.title}</p>
-          <p className="text-[11px] text-zinc-500 truncate">
-            {activeRoast.name} · {activeTarget.name} · {paperType === 'tabbed' ? 'Tabbed' : 'Untabbed'} V60
-          </p>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label={`Back to ${backLabel}`}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-[#111216]/80 border border-white/[0.08] hover:border-white/[0.16] px-3 py-1.5 rounded-xl shrink-0 active:scale-[0.97] transition-all whitespace-nowrap cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{backLabel}</span>
+          </button>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-zinc-100 truncate">{compositeBean.title}</p>
+            <p className="text-[11px] text-zinc-500 truncate">
+              {activeRoast.name} · {activeTarget.name} · {paperType === 'tabbed' ? 'Tabbed' : 'Untabbed'} V60
+            </p>
+          </div>
         </div>
         <button
           type="button"
@@ -197,7 +219,171 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
         </button>
       </div>
 
-      {/* 1. COMPACT ACAIA-STYLE HORIZONTAL DIGITAL SCALE BAR + CUP CALIBRATION RATIO */}
+      {/* Landscape Split-View Wrapper (12-column grid in landscape; normal vertical flow in portrait) */}
+      <div className="space-y-5 phone-land:space-y-0 phone-land:grid phone-land:grid-cols-12 phone-land:gap-5 phone-land:items-start">
+      {/* LEFT COLUMN (col-span-7 in landscape): Recipes, Scale/Ratio & Extraction Controls */}
+      <div className="space-y-5 phone-land:col-span-7 phone-land:min-w-0">
+      {/* 1. COMPACT BREW RECIPES SELECTOR (TOP OF TAB) */}
+      <section className="lab-card rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold tracking-wide text-zinc-300 uppercase font-mono">
+            Brew Recipes
+          </h3>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onExportRecipesJson}
+              disabled={savedRecipes.length === 0}
+              className="px-2.5 py-1 rounded-xl bg-[#090A0D] border border-white/[0.08] text-[11px] font-medium text-zinc-400 hover:text-zinc-100 disabled:opacity-35 active:scale-[0.97] transition-all"
+            >
+              Export
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="px-2.5 py-1 rounded-xl bg-[#090A0D] border border-white/[0.08] text-[11px] font-medium text-zinc-400 hover:text-zinc-100 active:scale-[0.97] transition-all"
+            >
+              Import
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json"
+              onChange={onImportRecipesJson}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={onOpenNewRecipeModal}
+              className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-xl bg-[#E86F3A]/15 border border-[#E86F3A]/40 text-[#FF9466] hover:bg-[#E86F3A]/25 active:scale-[0.97] transition-all"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Unified Grouped Recipes Dropdown (Standard + Saved) */}
+        <AppDropdown
+          id="brew-recipe-select"
+          ariaLabel="Brew Recipe"
+          value={brewMethodId}
+          placeholder="Select recipe..."
+          groups={recipeGroups}
+          onChange={(nextId) => {
+            const found = allMethods.find((m) => m.id === nextId);
+            if (found) onSelectMethod(found);
+          }}
+        />
+
+        {isRecipeSelected && (
+          <div className="space-y-2.5 pt-1">
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-xs text-zinc-400 leading-relaxed flex-1">
+                {activeMethod.summary}
+              </p>
+              {activeCustomRecipe && (
+                <div className="flex items-center gap-1.5 shrink-0 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => onOpenEditRecipeModal(activeCustomRecipe)}
+                    className="px-2.5 py-1 rounded-lg bg-[#090A0D] border border-white/[0.08] text-zinc-300 hover:text-zinc-100 hover:border-white/[0.16] transition-colors"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${activeCustomRecipe.name}`}
+                    onClick={() =>
+                      onDeleteSavedRecipe(activeCustomRecipe.id, activeCustomRecipe.name)
+                    }
+                    className="px-2 py-1 rounded-lg bg-[#090A0D] border border-white/[0.08] text-zinc-500 hover:text-rose-400 hover:border-rose-500/35 transition-colors"
+                  >
+                    Delete
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Collapsible Pour-by-Pour Preview Drawer */}
+            <div className="pt-2.5 border-t border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => setPourDrawerOpen((prev) => !prev)}
+                className="w-full flex items-center justify-between gap-3 py-0.5 text-left group"
+              >
+                <div className="min-w-0">
+                  <span className="text-xs font-semibold text-zinc-100 block truncate">
+                    Pour Schedule ({model.pours.length} steps)
+                  </span>
+                  <span className="text-[11px] font-mono text-zinc-400">
+                    {brewMath.dose}g → {brewMath.totalWater}g ·{' '}
+                    <span style={isRedClix ? MASAI_RED_TEXT_STYLE : undefined} className={isRedClix ? 'font-semibold' : undefined}>
+                      {displayClicks}
+                      {isRedClix ? ' Red Clix' : 'c'}
+                    </span>{' '}
+                    · {model.activeTemp}°C · ~{model.formattedDrawdown}
+                  </span>
+                </div>
+                <ChevronDown
+                  className={`w-4 h-4 text-zinc-400 group-hover:text-[#FF9466] transition-transform duration-200 shrink-0 ${
+                    pourDrawerOpen ? 'rotate-180 text-[#FF9466]' : ''
+                  }`}
+                />
+              </button>
+
+              <AnimatePresence initial={false}>
+                {pourDrawerOpen && (
+                  <motion.div
+                    key="pour-schedule-body"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <div className="mt-3 overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-white/[0.08] text-[10px] font-mono text-zinc-500">
+                            <th className="py-2 pr-3 font-medium">Time</th>
+                            <th className="py-2 pr-3 font-medium">Phase</th>
+                            <th className="py-2 pr-3 font-medium">Add</th>
+                            <th className="py-2 pr-3 font-medium">Total</th>
+                            <th className="py-2 font-medium">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.05] text-xs">
+                          {model.pours.map((p, idx) => (
+                            <tr key={idx}>
+                              <td className="py-2 pr-3 font-mono text-[#FF9466] whitespace-nowrap">
+                                {p.time}
+                              </td>
+                              <td className="py-2 pr-3 font-medium text-zinc-200 whitespace-nowrap">
+                                {p.label}
+                              </td>
+                              <td className="py-2 pr-3 font-mono text-zinc-400 whitespace-nowrap">
+                                {p.add > 0 ? `+${p.add}g` : '—'}
+                              </td>
+                              <td className="py-2 pr-3 font-mono font-semibold text-zinc-100 whitespace-nowrap">
+                                {p.cum}g
+                              </td>
+                              <td className="py-2 text-zinc-400">{p.action}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* 2. COMPACT ACAIA-STYLE HORIZONTAL DIGITAL SCALE BAR + CUP CALIBRATION RATIO */}
       <section className="lab-card rounded-2xl overflow-hidden">
         <div className="scale-bezel p-2 sm:p-2.5 grid grid-cols-3 gap-2">
           {/* DOSE (g) */}
@@ -411,165 +597,6 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
         </div>
       </section>
 
-      {/* 2. SCA MAP & SENSORY RADAR STAGE */}
-      <section className="lab-card rounded-3xl p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Segmented Toggle — SCA Map First & Default */}
-          <div className="inline-flex bg-[#070709] p-1 rounded-xl border border-white/[0.08] shadow-[inset_0_1px_3px_rgba(0,0,0,0.55)]">
-            {(
-              [
-                { id: 'chart', label: 'SCA Map' },
-                { id: 'radar', label: 'Sensory Radar' },
-              ] as const
-            ).map((opt) => {
-              const isActive = heroView === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setHeroView(opt.id)}
-                  className={`relative px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
-                    isActive ? 'text-[#FF9466] font-semibold' : 'text-zinc-400 hover:text-zinc-100'
-                  }`}
-                >
-                  {isActive && (
-                    <motion.div
-                      layoutId="lab-hero-view-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] pointer-events-none"
-                    />
-                  )}
-                  <span className="relative z-10">{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-2 font-mono text-xs">
-            <span className="text-[#FF9466] font-semibold">
-              {model.estimatedTDS.toFixed(2)}% TDS
-            </span>
-            <span className="text-zinc-600">·</span>
-            <span style={{ color: model.zoneColor }}>{model.estimatedEY.toFixed(1)}% EY</span>
-          </div>
-        </div>
-
-        <AnimatePresence mode="wait">
-          {heroView === 'chart' ? (
-            <motion.div
-              key="hero-sca"
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.98 }}
-              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="space-y-3"
-            >
-              {/* Precision Optical Telemetry 9-Zone SCA Brewing Control Map */}
-              <SCAControlChart
-                estimatedEY={model.estimatedEY}
-                estimatedTDS={model.estimatedTDS}
-                zoneLabel={model.zoneLabel}
-                zoneColor={model.zoneColor}
-                brewRatio={brewMath.ratio}
-                solveContext={model.solveContext}
-                onSolveParameters={handleSolveChartParameters}
-              />
-
-              <div className="grid grid-cols-3 gap-2 text-center font-mono">
-                <div className="scale-bezel border border-white/[0.08] rounded-xl py-2 px-2">
-                  <span className="text-[9px] text-zinc-500 block">YIELD</span>
-                  <span className="text-xs sm:text-sm font-semibold text-zinc-100">
-                    {model.estimatedEY.toFixed(1)}% EY
-                  </span>
-                </div>
-                <div className="scale-bezel border border-white/[0.08] rounded-xl py-2 px-2">
-                  <span className="text-[9px] text-zinc-500 block">STRENGTH</span>
-                  <span className="text-xs sm:text-sm font-semibold text-[#FF9466]">
-                    {model.estimatedTDS.toFixed(2)}% TDS
-                  </span>
-                </div>
-                <div className="scale-bezel border border-white/[0.08] rounded-xl py-2 px-2">
-                  <span className="text-[9px] text-zinc-500 block">STYLE</span>
-                  <span className="text-xs sm:text-sm font-semibold text-zinc-100">
-                    {model.strengthLabel}
-                  </span>
-                </div>
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="hero-radar"
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.98 }}
-              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="space-y-4"
-            >
-              {/* Interactive 4-Axis Sensory Radar Diamond Chart */}
-              <SensoryRadarChart
-                sensory={model.sensory}
-                flavorSteering={flavorSteering}
-                onChangeFlavorSteering={onChangeFlavorSteering}
-              />
-
-              {/* Synchronized Flavor Steering Slider Directly Below Radar */}
-              <div className="bg-[#0A0B0E] border border-white/[0.06] rounded-2xl px-4 py-3 space-y-1.5">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-zinc-400">Flavor Steering</span>
-                  <span className="font-mono text-[#FF9466] font-semibold">
-                    {flavorSteering === 0
-                      ? 'Balanced'
-                      : flavorSteering < 0
-                      ? `${Math.abs(flavorSteering)}% Acidic`
-                      : `${flavorSteering}% Sweet/Body`}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min="-100"
-                  max="100"
-                  step="5"
-                  aria-label="Flavor Steering: Acidic to Balanced to Sweet/Body"
-                  value={flavorSteering}
-                  style={{ '--range-pct': `${flavorPct}%` } as React.CSSProperties}
-                  onChange={(e) => onChangeFlavorSteering(Number(e.target.value))}
-                  className="w-full"
-                />
-                <div className="flex items-center justify-between text-[9px] font-mono text-zinc-500">
-                  <span>Acidic</span>
-                  <span>Balanced</span>
-                  <span>Sweet/Body</span>
-                </div>
-              </div>
-
-              {/* Live 5-Metric Sensory Readout Bars */}
-              <div className="grid grid-cols-5 gap-2">
-                {[
-                  { label: 'Sweet', val: model.sensory.sweetness, color: 'bg-[#E86F3A]' },
-                  { label: 'Acid', val: model.sensory.acidity, color: 'bg-emerald-400' },
-                  { label: 'Clarity', val: model.sensory.clarity, color: 'bg-sky-400' },
-                  { label: 'Body', val: model.sensory.body, color: 'bg-[#FF9466]' },
-                  { label: 'Dryness', val: model.sensory.bitternessRisk, color: 'bg-rose-500' },
-                ].map((s) => (
-                  <div key={s.label} className="space-y-1">
-                    <div className="flex items-baseline justify-between text-[10px]">
-                      <span className="text-zinc-400 truncate">{s.label}</span>
-                      <span className="font-mono text-zinc-200">{s.val}</span>
-                    </div>
-                    <div className="w-full h-1.5 bg-[#070709] rounded-full overflow-hidden border border-white/[0.06]">
-                      <div
-                        className={`h-full rounded-full transition-all duration-150 ${s.color}`}
-                        style={{ width: `${s.val}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </section>
-
       {/* 3. COMPACT EDITORIAL EXTRACTION PARAMETERS (2x2 TYPOGRAPHIC STUDIO GRID) */}
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* Card 1: Comandante C40 */}
@@ -589,10 +616,20 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
 
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1.5 min-w-0">
-              <span className="text-2xl font-mono font-semibold tracking-tight text-[#F5F2EE] leading-none">
-                {model.activeClicks}
+              <span
+                className={`text-2xl font-mono font-semibold tracking-tight leading-none ${
+                  isRedClix ? '' : 'text-[#F4F4F6]'
+                }`}
+                style={isRedClix ? MASAI_RED_TEXT_STYLE : undefined}
+              >
+                {displayClicks}
               </span>
-              <span className="text-xs font-mono text-[#A8A29E]">clicks</span>
+              <span
+                className={`text-xs font-mono ${isRedClix ? 'font-semibold' : 'text-[#A8A29E]'}`}
+                style={isRedClix ? MASAI_RED_TEXT_STYLE : undefined}
+              >
+                {formatClicksUnit(axleMode, displayClicks)}
+              </span>
             </div>
             <span className="text-xs font-mono text-[#A8A29E] truncate">
               {model.approxMicrons} µm · {particleZone.label.split(' · ')[0]}
@@ -603,8 +640,12 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              onClick={() => onChangeClickOverride(Math.max(15, model.activeClicks - 1))}
-              aria-label="Finer (decrease C40 clicks)"
+              onClick={() =>
+                onChangeClickOverride(
+                  normalizeStandardClicks(model.activeClicks - clickStepDelta),
+                )
+              }
+              aria-label={`Finer (decrease by 1 ${isRedClix ? 'Red Click' : 'click'})`}
               title="Finer"
               className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
             >
@@ -614,18 +655,24 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
               type="range"
               min="15"
               max="35"
-              step="1"
-              aria-label="Comandante C40 Clicks"
+              step={clickStepDelta}
+              aria-label={isRedClix ? 'Comandante C40 Red Clix' : 'Comandante C40 Clicks'}
               value={model.activeClicks}
               style={{ '--range-pct': `${clicksPct}%` } as React.CSSProperties}
-              onChange={(e) => onChangeClickOverride(Number(e.target.value))}
+              onChange={(e) =>
+                onChangeClickOverride(normalizeStandardClicks(Number(e.target.value)))
+              }
               className="flex-1 w-full"
             />
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              onClick={() => onChangeClickOverride(Math.min(35, model.activeClicks + 1))}
-              aria-label="Coarser (increase C40 clicks)"
+              onClick={() =>
+                onChangeClickOverride(
+                  normalizeStandardClicks(model.activeClicks + clickStepDelta),
+                )
+              }
+              aria-label={`Coarser (increase by 1 ${isRedClix ? 'Red Click' : 'click'})`}
               title="Coarser"
               className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
             >
@@ -813,186 +860,78 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
           </div>
         </div>
       </section>
+      </div>
 
-      {/* 4. BREW RECIPES CUSTOM DROPDOWN + COLLAPSIBLE POUR DRAWER */}
-      <section className="lab-card rounded-2xl p-4 sm:p-5 space-y-4">
-        <div className="flex items-center justify-between gap-2">
+      {/* RIGHT COLUMN (col-span-5 sticky in landscape): Solved Recipe Summary, SCA Map & Launch CTA */}
+      <div className="space-y-5 phone-land:col-span-5 phone-land:sticky phone-land:top-[60px] phone-land:min-w-0 phone-land:space-y-4">
+      {/* 4. SCA MAP STAGE (BOTTOM OF TAB IN PORTRAIT, STICKY RIGHT IN LANDSCAPE) */}
+      <section className="lab-card rounded-3xl p-4 sm:p-5 phone-land:p-4 space-y-4 phone-land:space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-xs font-semibold tracking-wide text-zinc-300 uppercase font-mono">
-            Brew Recipes
+            SCA Map
           </h3>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onExportRecipesJson}
-              disabled={savedRecipes.length === 0}
-              className="px-2.5 py-1.5 rounded-xl bg-[#090A0D] border border-white/[0.08] text-[11px] font-medium text-zinc-400 hover:text-zinc-100 disabled:opacity-35 active:scale-[0.97] transition-all"
-            >
-              Export
-            </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="px-2.5 py-1.5 rounded-xl bg-[#090A0D] border border-white/[0.08] text-[11px] font-medium text-zinc-400 hover:text-zinc-100 active:scale-[0.97] transition-all"
-            >
-              Import
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json"
-              onChange={onImportRecipesJson}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={onOpenNewRecipeModal}
-              className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#E86F3A]/15 border border-[#E86F3A]/40 text-[#FF9466] hover:bg-[#E86F3A]/25 active:scale-[0.97] transition-all"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New</span>
-            </button>
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="text-[#FF9466] font-semibold">
+              {model.estimatedTDS.toFixed(2)}% TDS
+            </span>
+            <span className="text-zinc-600">·</span>
+            <span style={{ color: model.zoneColor }}>{model.estimatedEY.toFixed(1)}% EY</span>
           </div>
         </div>
 
-        {/* Unified Grouped Recipes Dropdown (Standard + Saved) */}
-        <div className="space-y-2.5">
-          <AppDropdown
-            id="brew-recipe-select"
-            ariaLabel="Brew Recipe"
-            value={brewMethodId}
-            placeholder="Select recipe..."
-            groups={recipeGroups}
-            onChange={(nextId) => {
-              const found = allMethods.find((m) => m.id === nextId);
-              if (found) onSelectMethod(found);
-            }}
+        <div className="space-y-3">
+          {/* Precision Optical Telemetry 9-Zone SCA Brewing Control Map */}
+          <SCAControlChart
+            estimatedEY={model.estimatedEY}
+            estimatedTDS={model.estimatedTDS}
+            zoneLabel={model.zoneLabel}
+            zoneColor={model.zoneColor}
+            brewRatio={brewMath.ratio}
+            solveContext={model.solveContext}
+            onSolveParameters={handleSolveChartParameters}
           />
 
-          {isRecipeSelected && (
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-xs text-zinc-400 leading-relaxed flex-1">
-                {activeMethod.summary}
-              </p>
-              {activeCustomRecipe && (
-                <div className="flex items-center gap-1.5 shrink-0 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => onOpenEditRecipeModal(activeCustomRecipe)}
-                    className="px-2.5 py-1 rounded-lg bg-[#090A0D] border border-white/[0.08] text-zinc-300 hover:text-zinc-100 hover:border-white/[0.16] transition-colors"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Delete ${activeCustomRecipe.name}`}
-                    onClick={() =>
-                      onDeleteSavedRecipe(activeCustomRecipe.id, activeCustomRecipe.name)
-                    }
-                    className="px-2 py-1 rounded-lg bg-[#090A0D] border border-white/[0.08] text-zinc-500 hover:text-rose-400 hover:border-rose-500/35 transition-colors"
-                  >
-                    Delete
-                  </button>
-                </div>
-              )}
+          <div className="grid grid-cols-3 gap-2 text-center font-mono">
+            <div className="scale-bezel border border-white/[0.08] rounded-xl py-2 px-2">
+              <span className="text-[9px] text-zinc-500 block">YIELD</span>
+              <span className="text-xs sm:text-sm font-semibold text-zinc-100">
+                {model.estimatedEY.toFixed(1)}% EY
+              </span>
             </div>
-          )}
+            <div className="scale-bezel border border-white/[0.08] rounded-xl py-2 px-2">
+              <span className="text-[9px] text-zinc-500 block">STRENGTH</span>
+              <span className="text-xs sm:text-sm font-semibold text-[#FF9466]">
+                {model.estimatedTDS.toFixed(2)}% TDS
+              </span>
+            </div>
+            <div className="scale-bezel border border-white/[0.08] rounded-xl py-2 px-2">
+              <span className="text-[9px] text-zinc-500 block">STYLE</span>
+              <span className="text-xs sm:text-sm font-semibold text-zinc-100">
+                {model.strengthLabel}
+              </span>
+            </div>
+          </div>
         </div>
-
-        {/* Collapsible Pour-by-Pour Preview Drawer (hidden until a recipe is selected) */}
-        <div className="pt-3 border-t border-white/[0.08]">
-          {!isRecipeSelected ? (
-            <p className="text-xs text-zinc-500 text-center py-3">
-              Select a brew recipe above to generate your pour schedule
-            </p>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => setPourDrawerOpen((prev) => !prev)}
-                className="w-full flex items-center justify-between gap-3 py-1 text-left group"
-              >
-                <div className="min-w-0">
-                  <span className="text-xs font-semibold text-zinc-100 block truncate">
-                    Pour Schedule ({model.pours.length} steps)
-                  </span>
-                  <span className="text-[11px] font-mono text-zinc-400">
-                    {brewMath.dose}g → {brewMath.totalWater}g · {model.activeClicks}c ·{' '}
-                    {model.activeTemp}°C · ~{model.formattedDrawdown}
-                  </span>
-                </div>
-                <ChevronDown
-                  className={`w-4 h-4 text-zinc-400 group-hover:text-[#FF9466] transition-transform duration-200 shrink-0 ${
-                    pourDrawerOpen ? 'rotate-180 text-[#FF9466]' : ''
-                  }`}
-                />
-              </button>
-
-              <AnimatePresence initial={false}>
-                {pourDrawerOpen && (
-                  <motion.div
-                    key="pour-schedule-body"
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                    className="overflow-hidden"
-                  >
-                    <div className="mt-3 overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="border-b border-white/[0.08] text-[10px] font-mono text-zinc-500">
-                            <th className="py-2 pr-3 font-medium">Time</th>
-                            <th className="py-2 pr-3 font-medium">Phase</th>
-                            <th className="py-2 pr-3 font-medium">Add</th>
-                            <th className="py-2 pr-3 font-medium">Total</th>
-                            <th className="py-2 font-medium">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/[0.05] text-xs">
-                          {model.pours.map((p, idx) => (
-                            <tr key={idx}>
-                              <td className="py-2 pr-3 font-mono text-[#FF9466] whitespace-nowrap">
-                                {p.time}
-                              </td>
-                              <td className="py-2 pr-3 font-medium text-zinc-200 whitespace-nowrap">
-                                {p.label}
-                              </td>
-                              <td className="py-2 pr-3 font-mono text-zinc-400 whitespace-nowrap">
-                                {p.add > 0 ? `+${p.add}g` : '—'}
-                              </td>
-                              <td className="py-2 pr-3 font-mono font-semibold text-zinc-100 whitespace-nowrap">
-                                {p.cum}g
-                              </td>
-                              <td className="py-2 text-zinc-400">{p.action}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </>
-          )}
-        </div>
-
-        {/* Full-Width Vibrant Terracotta Launch CTA (dimmed & disabled until recipe selected) */}
-        <motion.button
-          type="button"
-          disabled={!isRecipeSelected}
-          whileTap={isRecipeSelected ? { scale: 0.97 } : undefined}
-          onClick={onLaunchBrewTimer}
-          className={`w-full py-4 px-5 rounded-2xl bg-[#E86F3A] text-[#070709] font-semibold text-sm transition-colors flex items-center justify-center gap-2 ${
-            isRecipeSelected
-              ? 'hover:bg-[#F47E4A] active:bg-[#C25222] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_28px_rgba(232,111,58,0.34)]'
-              : 'opacity-40 cursor-not-allowed'
-          }`}
-        >
-          <span>Let&apos;s brew!</span>
-          <span aria-hidden="true">→</span>
-        </motion.button>
       </section>
+
+      {/* Full-Width Vibrant Terracotta Launch CTA (dimmed & disabled until recipe selected) */}
+      <motion.button
+        type="button"
+        disabled={!isRecipeSelected}
+        whileTap={isRecipeSelected ? { scale: 0.97 } : undefined}
+        onClick={onLaunchBrewTimer}
+        className={`w-full py-4 phone-land:py-3.5 px-5 rounded-2xl bg-[#E86F3A] text-[#070709] font-semibold text-sm transition-colors flex items-center justify-center gap-2 ${
+          isRecipeSelected
+            ? 'hover:bg-[#F47E4A] active:bg-[#C25222] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_28px_rgba(232,111,58,0.34)]'
+            : 'opacity-40 cursor-not-allowed'
+        }`}
+      >
+        <span>Let&apos;s brew!</span>
+        <span aria-hidden="true">→</span>
+      </motion.button>
+      </div>
+      </div>
     </div>
   );
 };

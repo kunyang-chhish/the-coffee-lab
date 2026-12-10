@@ -237,7 +237,7 @@ export function mapCustomRecipeToMethod(recipe: CustomRecipe): BrewMethod {
     author: recipe.author || 'Personal',
     clickOffset: 0,
     tempOffset: 0,
-    fixedClicks: Math.max(15, Math.min(32, Number(recipe.clicks) || 21)),
+    fixedClicks: Math.max(15, Math.min(35, Math.round((Number(recipe.clicks) || 21) * 2) / 2)),
     fixedTemp: Number(recipe.temp) || 94,
     fixedRatio: Number(recipe.ratio) || 16.0,
     defaultAgitation: Number(recipe.agitation) || 60,

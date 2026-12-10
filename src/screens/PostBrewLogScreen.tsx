@@ -1,7 +1,8 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Download, NotebookPen, RotateCcw, Trash2 } from 'lucide-react';
+import { ArrowLeft, Download, NotebookPen, RotateCcw, Trash2 } from 'lucide-react';
 import type {
+  AxleMode,
   BrewMath,
   BrewMethod,
   CompositeBean,
@@ -11,9 +12,12 @@ import type {
 } from '../types/coffee';
 import { PostBrewLogCard, type PostBrewDraftPayload } from '../components/PostBrewLogCard';
 import { getSCAFlavourStyle } from '../components/SCAFlavourSelector';
+import { MASAI_RED_TEXT_STYLE, formatClicksUnit, toDisplayClicks } from '../utils/axleMode';
 import { formatSeconds } from '../utils/extractionPhysics';
 
 interface PostBrewLogScreenProps {
+  axleMode: AxleMode;
+  resetNonce?: number;
   elapsedSec: number;
   activeMethod: BrewMethod;
   compositeBean: CompositeBean;
@@ -26,6 +30,7 @@ interface PostBrewLogScreenProps {
   onDeleteEntry: (id: string) => void;
   onExportJson: () => void;
   onBackToTimer: () => void;
+  backLabel: string;
 }
 
 const DIAGNOSIS_META: Record<TasteDiagnosis, { label: string; badgeClass: string }> = {
@@ -57,6 +62,8 @@ function formatLogDate(timestamp: number): string {
 }
 
 export const PostBrewLogScreen: React.FC<PostBrewLogScreenProps> = ({
+  axleMode,
+  resetNonce = 0,
   elapsedSec,
   activeMethod,
   compositeBean,
@@ -69,6 +76,7 @@ export const PostBrewLogScreen: React.FC<PostBrewLogScreenProps> = ({
   onDeleteEntry,
   onExportJson,
   onBackToTimer,
+  backLabel,
 }) => {
   return (
     <div className="space-y-6 pb-24">
@@ -78,9 +86,11 @@ export const PostBrewLogScreen: React.FC<PostBrewLogScreenProps> = ({
           <button
             type="button"
             onClick={onBackToTimer}
-            className="text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-[#111216]/80 border border-white/[0.06] hover:border-white/[0.14] px-3 py-1.5 rounded-xl shrink-0 active:scale-[0.97] transition-all whitespace-nowrap"
+            aria-label={`Back to ${backLabel}`}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-[#111216]/80 border border-white/[0.08] hover:border-white/[0.16] px-3 py-1.5 rounded-xl shrink-0 active:scale-[0.97] transition-all whitespace-nowrap cursor-pointer"
           >
-            ← Brew
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{backLabel}</span>
           </button>
           <div className="min-w-0">
             <p className="text-xs font-semibold text-zinc-100 truncate">{activeMethod.name}</p>
@@ -89,12 +99,21 @@ export const PostBrewLogScreen: React.FC<PostBrewLogScreenProps> = ({
         </div>
 
         <span className="text-[11px] font-mono text-zinc-400 bg-[#111216]/80 border border-white/[0.06] px-2.5 py-1.5 rounded-xl whitespace-nowrap shrink-0">
-          {brewMath.dose}g · 1:{brewMath.ratio.toFixed(1)} · {model.activeClicks}c
+          {brewMath.dose}g · 1:{brewMath.ratio.toFixed(1)} ·{' '}
+          <span
+            className={axleMode === 'redclix' ? 'font-semibold' : 'text-[#F4F4F6]'}
+            style={axleMode === 'redclix' ? MASAI_RED_TEXT_STYLE : undefined}
+          >
+            {toDisplayClicks(model.activeClicks, axleMode)}
+            {axleMode === 'redclix' ? ' Red Clix' : 'c'}
+          </span>
         </span>
       </div>
 
       {/* Current Brew Log Capture & Smart Dial-In Card */}
       <PostBrewLogCard
+        key={resetNonce}
+        axleMode={axleMode}
         elapsedSec={elapsedSec}
         activeMethod={activeMethod}
         compositeBean={compositeBean}
@@ -174,7 +193,14 @@ export const PostBrewLogScreen: React.FC<PostBrewLogScreenProps> = ({
                     {/* Recipe Telemetry Line */}
                     <div className="rounded-xl bg-[#09090B] border border-zinc-800/80 px-3 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-[11px]">
                       <span className="text-[#FF9466] font-semibold">
-                        {entry.clicks} clicks · {entry.temp}°C · 1:{entry.ratio.toFixed(1)} ·{' '}
+                        <span
+                          style={axleMode === 'redclix' ? MASAI_RED_TEXT_STYLE : undefined}
+                          className={axleMode === 'redclix' ? 'font-semibold' : undefined}
+                        >
+                          {toDisplayClicks(entry.clicks, axleMode)}{' '}
+                          {formatClicksUnit(axleMode, toDisplayClicks(entry.clicks, axleMode))}
+                        </span>{' '}
+                        · {entry.temp}°C · 1:{entry.ratio.toFixed(1)} ·{' '}
                         {formatSeconds(entry.actualDrawdownSec)}
                       </span>
                       <span className="text-[10px] text-zinc-500">

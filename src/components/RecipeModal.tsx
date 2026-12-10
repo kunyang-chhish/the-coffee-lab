@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import type { CustomRecipe, CustomRecipeStep } from '../types/coffee';
+import type { AxleMode, CustomRecipe, CustomRecipeStep } from '../types/coffee';
+import { MASAI_RED_TEXT_STYLE, fromDisplayClicks, toDisplayClicks } from '../utils/axleMode';
 
 export interface RecipeFormDefaults {
   id: string | null;
@@ -17,6 +18,7 @@ export interface RecipeFormDefaults {
 
 interface RecipeModalProps {
   isOpen: boolean;
+  axleMode: AxleMode;
   defaults: RecipeFormDefaults | null;
   onClose: () => void;
   onSave: (recipe: CustomRecipe) => void;
@@ -24,6 +26,7 @@ interface RecipeModalProps {
 
 export const RecipeModal: React.FC<RecipeModalProps> = ({
   isOpen,
+  axleMode,
   defaults,
   onClose,
   onSave,
@@ -43,7 +46,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
       setName(defaults.name);
       setAuthor(defaults.author);
       setNotes(defaults.notes);
-      setClicks(defaults.clicks);
+      setClicks(toDisplayClicks(defaults.clicks, axleMode));
       setTemp(defaults.temp);
       setRatio(defaults.ratio);
       setAgitation(defaults.agitation);
@@ -54,7 +57,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
           : [{ time: '0:00', label: 'Bloom', pct: 20, action: 'Bloom and swirl' }],
       );
     }
-  }, [isOpen, defaults]);
+  }, [isOpen, defaults, axleMode]);
 
   const totalStepPct = useMemo(
     () => steps.reduce((sum, s) => sum + (Number(s.pct) || 0), 0),
@@ -70,7 +73,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
       name: name.trim(),
       author: author.trim() || 'Personal',
       notes: notes.trim(),
-      clicks: Math.max(15, Math.min(35, Number(clicks) || 21)),
+      clicks: fromDisplayClicks(Number(clicks) || (axleMode === 'redclix' ? 42 : 21), axleMode),
       temp: Math.max(82, Math.min(100, Number(temp) || 94)),
       ratio: Math.max(12, Math.min(20, Number(ratio) || 16.0)),
       agitation: Math.max(10, Math.min(100, Number(agitation) || 60)),
@@ -151,14 +154,24 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
 
           <div className="grid grid-cols-5 gap-2">
             <div>
-              <label className="block text-[10px] font-mono text-zinc-400 mb-1">Clicks</label>
+              <label
+                className={`block text-[10px] font-mono mb-1 ${
+                  axleMode === 'redclix' ? 'font-semibold' : 'text-zinc-400'
+                }`}
+                style={axleMode === 'redclix' ? MASAI_RED_TEXT_STYLE : undefined}
+              >
+                {axleMode === 'redclix' ? 'Red Clix' : 'Clicks'}
+              </label>
               <input
                 type="number"
-                min="15"
-                max="35"
+                min={axleMode === 'redclix' ? 30 : 15}
+                max={axleMode === 'redclix' ? 70 : 35}
                 value={clicks}
                 onChange={(e) => setClicks(Number(e.target.value))}
-                className="w-full scale-bezel border border-white/[0.08] rounded-lg px-2 py-1.5 font-mono text-xs text-zinc-100 focus:outline-none focus:border-[#E86F3A]"
+                style={axleMode === 'redclix' ? MASAI_RED_TEXT_STYLE : undefined}
+                className={`w-full scale-bezel border border-white/[0.08] rounded-lg px-2 py-1.5 font-mono text-xs focus:outline-none focus:border-[#E86F3A] ${
+                  axleMode === 'redclix' ? 'font-semibold' : 'text-zinc-100'
+                }`}
               />
             </div>
             <div>

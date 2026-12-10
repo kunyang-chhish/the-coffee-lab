@@ -22,7 +22,10 @@ export interface CoffeeVariety {
   name: string;
   densityMod: number;
   sweetnessMod: number;
+  acidityMod: number;
   clarityMod: number;
+  clickOffset: number;
+  tempOffset: number;
 }
 
 export interface ProcessingMethod {
@@ -113,6 +116,7 @@ export interface LabNote {
 }
 
 export type PaperType = 'untabbed' | 'tabbed';
+export type AxleMode = 'standard' | 'redclix';
 export type CompositionType = 'single' | 'blend';
 export type CalcMode = 'dose' | 'water' | 'yield';
 export type AppStep = 1 | 2 | 3 | 4;
@@ -205,6 +209,7 @@ export interface PostBrewLogEntry {
     composition: CompositionType;
     countryAId: string;
     varietyAId: string;
+    varietyAIds?: string[];
     processAId: string;
     roastId: string;
     targetId: string;

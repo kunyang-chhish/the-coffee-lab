@@ -1,16 +1,24 @@
-import React from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { NotebookPen, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, BellRing, Droplets, NotebookPen, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type {
+  AxleMode,
   BrewMath,
   BrewMethod,
   CompositeBean,
   ExtractionModel,
   TimedPourStep,
 } from '../types/coffee';
+import { MASAI_RED_TEXT_STYLE, formatClicksUnit, toDisplayClicks } from '../utils/axleMode';
 import { formatSeconds } from '../utils/extractionPhysics';
+import {
+  VirtualPourSimulator,
+  buildPourStageProfiles,
+  type PourStageProfile,
+} from '../components/VirtualPourSimulator';
 
 interface BrewTimerScreenProps {
+  axleMode: AxleMode;
   activeMethod: BrewMethod;
   compositeBean: CompositeBean;
   brewMath: BrewMath;
@@ -29,17 +37,19 @@ interface BrewTimerScreenProps {
   onReset: () => void;
   onJumpToStep: (stepIdx: number, startSec: number) => void;
   onBackToLab: () => void;
+  backLabel: string;
   onOpenPostBrewLog: () => void;
 }
 
 export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
+  axleMode,
   activeMethod,
   compositeBean,
   brewMath,
   model,
   timerSchedule,
   activeTimerStageIdx,
-  activeTimerStage,
+  activeTimerStage: _activeTimerStage,
   nextTimerStage,
   elapsedSec,
   timerRunning,
@@ -51,47 +61,163 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
   onReset,
   onJumpToStep,
   onBackToLab,
+  backLabel,
   onOpenPostBrewLog,
 }) => {
+  // High-resolution sub-second clock locked to Start, Pause, Reset, and Jump-to-step
+  const [smoothTime, setSmoothTime] = useState<number>(elapsedSec);
+  const smoothTimeRef = useRef<number>(elapsedSec);
+  const anchorSecRef = useRef<number>(elapsedSec);
+  const anchorPerfRef = useRef<number>(typeof performance !== 'undefined' ? performance.now() : 0);
+
+  useEffect(() => {
+    const perfNow = performance.now();
+    if (elapsedSec === 0 || Math.abs(elapsedSec - smoothTimeRef.current) > 1.25) {
+      anchorSecRef.current = elapsedSec;
+      anchorPerfRef.current = perfNow;
+      smoothTimeRef.current = elapsedSec;
+      setSmoothTime(elapsedSec);
+    } else if (timerRunning) {
+      anchorSecRef.current = elapsedSec;
+      anchorPerfRef.current = perfNow;
+    }
+  }, [elapsedSec, timerRunning]);
+
+  useEffect(() => {
+    if (!timerRunning) {
+      if (elapsedSec === 0) {
+        smoothTimeRef.current = 0;
+        anchorSecRef.current = 0;
+        setSmoothTime(0);
+      }
+      return;
+    }
+
+    anchorSecRef.current = Math.max(elapsedSec, smoothTimeRef.current);
+    anchorPerfRef.current = performance.now();
+
+    let rafId = 0;
+    const tick = () => {
+      const deltaSec = Math.min(0.99, Math.max(0, (performance.now() - anchorPerfRef.current) / 1000));
+      const next = anchorSecRef.current + deltaSec;
+      smoothTimeRef.current = next;
+      setSmoothTime(next);
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [timerRunning, elapsedSec]);
+
+  const pourProfiles = useMemo<PourStageProfile[]>(
+    () => buildPourStageProfiles(timerSchedule),
+    [timerSchedule],
+  );
+
+  const activeProfile = pourProfiles[activeTimerStageIdx] ?? null;
+  const nextProfile = pourProfiles[activeTimerStageIdx + 1] ?? null;
+
+  // Smart Auto-Vanishing Notification Banner:
+  // - Appears T - 5s before the next step (countdown + upcoming step + stop weight + flow rate)
+  // - Stays visible T to T + 4s after a step starts to confirm launch, then auto-vanishes
+  const smartBanner = useMemo(() => {
+    if (!timerRunning && elapsedSec === 0) return null;
+
+    if (nextProfile) {
+      const remaining = nextProfile.startSec - elapsedSec;
+      if (remaining >= 1 && remaining <= 5) {
+        return {
+          mode: 'upcoming' as const,
+          key: `banner-stage-${nextProfile.idx}`,
+          stageIdx: nextProfile.idx,
+          badge: `Next in ${remaining}s`,
+          label: nextProfile.label,
+          targetWeight: nextProfile.cum,
+          flowRateGps: nextProfile.flowRateGps,
+          action: nextProfile.action,
+        };
+      }
+    }
+
+    if (activeProfile) {
+      const sinceStart = elapsedSec - activeProfile.startSec;
+      if (sinceStart >= 0 && sinceStart <= 4) {
+        return {
+          mode: 'started' as const,
+          key: `banner-stage-${activeProfile.idx}`,
+          stageIdx: activeProfile.idx,
+          badge: activeProfile.flowRateGps > 0 ? 'Pour Now' : 'Active Step',
+          label: activeProfile.label,
+          targetWeight: activeProfile.cum,
+          flowRateGps: activeProfile.flowRateGps,
+          action: activeProfile.action,
+        };
+      }
+    }
+
+    return null;
+  }, [timerRunning, elapsedSec, activeProfile, nextProfile]);
+
+  // Subtle 15ms haptic pulse once when entering the T - 5s window for an upcoming step
+  const lastHapticStageRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (elapsedSec === 0) {
+      lastHapticStageRef.current = null;
+      return;
+    }
+    if (
+      timerRunning &&
+      smartBanner?.mode === 'upcoming' &&
+      lastHapticStageRef.current !== smartBanner.stageIdx
+    ) {
+      lastHapticStageRef.current = smartBanner.stageIdx;
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(15);
+        } catch {
+          // Ignore browsers that disallow vibration
+        }
+      }
+    }
+  }, [timerRunning, elapsedSec, smartBanner]);
+
   const overallProgress = Math.min(
     1,
     Math.max(0, elapsedSec / Math.max(1, model.activeDrawdownSec)),
   );
   const overallProgressPct = Math.round(overallProgress * 100);
 
-  const stageProgress = activeTimerStage
-    ? Math.min(
-        100,
-        Math.max(
-          0,
-          Math.round(
-            ((elapsedSec - activeTimerStage.startSec) /
-              Math.max(1, activeTimerStage.endSec - activeTimerStage.startSec)) *
-              100,
-          ),
-        ),
-      )
-    : 0;
-
   const ringRadius = 152;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringStrokeDashoffset = ringCircumference * (1 - overallProgress);
 
   return (
-    <div className="flex flex-col justify-between gap-6 pb-24">
+    <div className="flex flex-col justify-between gap-5 pb-24">
       {/* Minimal Distraction-Free Top Utility Bar */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onBackToLab}
-            className="text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-[#111216]/80 border border-white/[0.06] hover:border-white/[0.14] px-3 py-1.5 rounded-xl shrink-0 active:scale-[0.97] transition-all whitespace-nowrap"
+            aria-label={`Back to ${backLabel}`}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-[#111216]/80 border border-white/[0.08] hover:border-white/[0.16] px-3 py-1.5 rounded-xl shrink-0 active:scale-[0.97] transition-all whitespace-nowrap cursor-pointer"
           >
-            ← Calibrate
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{backLabel}</span>
           </button>
           <div className="min-w-0">
             <p className="text-xs font-semibold text-zinc-100 truncate">{activeMethod.name}</p>
-            <p className="text-[11px] text-zinc-500 truncate">{compositeBean.title}</p>
+            <p className="text-[11px] text-zinc-500 truncate">
+              <span>{compositeBean.title} · </span>
+              <span
+                className={`font-mono ${
+                  axleMode === 'redclix' ? 'font-semibold' : 'text-[#F4F4F6]'
+                }`}
+                style={axleMode === 'redclix' ? MASAI_RED_TEXT_STYLE : undefined}
+              >
+                {toDisplayClicks(model.activeClicks, axleMode)}{' '}
+                {formatClicksUnit(axleMode, toDisplayClicks(model.activeClicks, axleMode))}
+              </span>
+            </p>
           </div>
         </div>
 
@@ -117,12 +243,14 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
         </div>
       </div>
 
-      {/* CENTERED STUDIO BREW DIAL — FULL-SCREEN FOCUS HERO */}
-      <div className="relative flex flex-col items-center justify-center text-center">
+      {/* BREW STAND COCKPIT (2-column grid in landscape; centered vertical stack in portrait) */}
+      <div className="flex flex-col gap-5 phone-land:grid phone-land:grid-cols-2 phone-land:gap-5 phone-land:items-center">
+      {/* LEFT HALF (Landscape): CENTERED STUDIO BREW DIAL + STAGE + BANNER + TRANSPORT CONTROLS */}
+      <div className="relative flex flex-col items-center justify-center text-center phone-land:w-full phone-land:gap-3">
         {/* Ambient radial terracotta glow behind the circular dial */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] h-[340px] sm:w-[420px] sm:h-[420px] rounded-full"
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] h-[340px] sm:w-[420px] sm:h-[420px] phone-land:w-[260px] phone-land:h-[260px] rounded-full"
           style={{
             background:
               'radial-gradient(circle, rgba(232,111,58,0.18) 0%, rgba(232,111,58,0.04) 48%, rgba(7,7,9,0) 74%)',
@@ -130,7 +258,7 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
         />
 
         {/* Large Animated SVG Circular Progress Ring */}
-        <div className="relative z-10 w-full max-w-[332px] sm:max-w-[368px] aspect-square flex items-center justify-center">
+        <div className="relative z-10 w-full max-w-[332px] sm:max-w-[368px] phone-land:max-w-[200px] phone-land-wide:max-w-[232px] aspect-square flex items-center justify-center">
           <svg
             viewBox="0 0 340 340"
             className="w-full h-full -rotate-90 block"
@@ -210,13 +338,13 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
 
           {/* Centered Oversized Luminous Terracotta Timer */}
           <div className="absolute inset-0 flex flex-col items-center justify-center px-4">
-            <span className="text-[10px] font-mono tracking-widest text-zinc-500 mb-1">
+            <span className="text-[10px] phone-land:text-[9px] font-mono tracking-widest text-zinc-500 mb-1">
               TARGET {model.formattedDrawdown}
             </span>
-            <div className="text-8xl sm:text-9xl font-mono font-bold tracking-tighter leading-none text-[#FF9466] drop-shadow-[0_0_28px_rgba(232,111,58,0.45)]">
+            <div className="text-8xl sm:text-9xl phone-land:text-5xl phone-land-wide:text-6xl font-mono font-bold tracking-tighter leading-none text-[#FF9466] drop-shadow-[0_0_28px_rgba(232,111,58,0.45)]">
               {formatSeconds(elapsedSec)}
             </div>
-            <span className="mt-2.5 text-[11px] font-mono text-zinc-400">
+            <span className="mt-2.5 phone-land:mt-1.5 text-[11px] phone-land:text-[10px] font-mono text-zinc-400">
               {elapsedSec === 0 && !timerRunning
                 ? 'Ready to brew'
                 : elapsedSec > model.activeDrawdownSec
@@ -230,14 +358,86 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
           </div>
         </div>
 
+        {/* Landscape Current Stage Instruction & Auto-Vanishing Smart Step Banner inside Left Half */}
+        <div className="hidden phone-land:block relative z-10 w-full">
+          <AnimatePresence mode="wait" initial={false}>
+            {smartBanner ? (
+              <motion.div
+                key={`land-${smartBanner.key}`}
+                role="status"
+                aria-live="polite"
+                initial={{ opacity: 0, y: -8, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                className={`w-full rounded-2xl px-3.5 py-2.5 border backdrop-blur-md text-left ${
+                  smartBanner.mode === 'upcoming'
+                    ? 'bg-[#C86D44]/15 border-[#E86F3A]/65'
+                    : 'bg-[#181615]/95 border-[#FF9466]/55'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg shrink-0 ${
+                        smartBanner.mode === 'upcoming'
+                          ? 'bg-[#E86F3A] text-[#070709]'
+                          : 'bg-[#E86F3A]/20 text-[#FF9466] border border-[#E86F3A]/50'
+                      }`}
+                    >
+                      {smartBanner.mode === 'upcoming' ? (
+                        <BellRing className="w-3 h-3" />
+                      ) : (
+                        <Droplets className="w-3 h-3" />
+                      )}
+                      <span>{smartBanner.badge}</span>
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-zinc-50 truncate">
+                        {smartBanner.label}
+                      </p>
+                      <p className="text-[10px] text-zinc-400 truncate">{smartBanner.action}</p>
+                    </div>
+                  </div>
+                  <div className="text-right font-mono shrink-0">
+                    <div className="text-xs font-bold text-[#FF9466] leading-tight">
+                      → {smartBanner.targetWeight}g
+                    </div>
+                    <div className="text-[10px] text-zinc-300">
+                      {smartBanner.flowRateGps > 0
+                        ? `${smartBanner.flowRateGps.toFixed(1)} g/s`
+                        : 'Swirl / Rest'}
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            ) : activeProfile ? (
+              <div
+                key={`land-stage-${activeProfile.idx}`}
+                className="w-full rounded-2xl px-3.5 py-2 bg-[#181615]/85 border border-white/[0.07] text-left flex items-center justify-between gap-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-zinc-100 truncate">
+                    {activeProfile.label}
+                  </p>
+                  <p className="text-[10px] text-zinc-400 truncate">{activeProfile.action}</p>
+                </div>
+                <span className="font-mono text-xs font-bold text-[#FF9466] shrink-0">
+                  {activeProfile.cum}g
+                </span>
+              </div>
+            ) : null}
+          </AnimatePresence>
+        </div>
+
         {/* Transport Controls Directly Under Ring */}
-        <div className="relative z-10 mt-5 w-full max-w-sm grid grid-cols-3 gap-2.5">
+        <div className="relative z-10 mt-5 phone-land:mt-0 w-full max-w-sm phone-land:max-w-none grid grid-cols-3 gap-2.5">
           {!timerRunning ? (
             <motion.button
               type="button"
               whileTap={{ scale: 0.97 }}
               onClick={onStartOrResume}
-              className="col-span-2 py-3.5 px-5 rounded-2xl bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] text-[#070709] font-semibold text-sm transition-colors flex items-center justify-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_26px_rgba(232,111,58,0.36)]"
+              className="col-span-2 py-3.5 px-5 rounded-2xl bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] text-[#070709] font-semibold text-sm transition-colors flex items-center justify-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_26px_rgba(232,111,58,0.36)] cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>{elapsedSec === 0 ? 'Start Brew' : 'Resume'}</span>
@@ -247,7 +447,7 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
               type="button"
               whileTap={{ scale: 0.97 }}
               onClick={onPause}
-              className="col-span-2 py-3.5 px-5 rounded-2xl bg-white/[0.1] hover:bg-white/[0.15] border border-white/[0.12] text-zinc-100 font-semibold text-sm transition-colors flex items-center justify-center gap-2"
+              className="col-span-2 py-3.5 px-5 rounded-2xl bg-white/[0.1] hover:bg-white/[0.15] border border-white/[0.12] text-zinc-100 font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <Pause className="w-4 h-4 fill-current" />
               <span>Pause</span>
@@ -257,7 +457,7 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
             type="button"
             whileTap={{ scale: 0.97 }}
             onClick={onReset}
-            className="py-3.5 px-4 rounded-2xl bg-[#111216] border border-white/[0.09] hover:border-white/[0.18] text-zinc-300 hover:text-zinc-100 font-medium text-xs transition-colors flex items-center justify-center gap-1.5"
+            className="py-3.5 px-4 rounded-2xl bg-[#111216] border border-white/[0.09] hover:border-white/[0.18] text-zinc-300 hover:text-zinc-100 font-medium text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset</span>
@@ -265,96 +465,108 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
         </div>
       </div>
 
-      {/* SINGLE FLOATING ACTIVE POUR CARD — NEUTRAL DARK LAB SURFACE */}
-      <div className="w-full max-w-2xl mx-auto">
-        <AnimatePresence mode="wait" initial={false}>
-          {activeTimerStage && (
-            <motion.div
-              key={`pour-stage-${activeTimerStageIdx}-${activeTimerStage.time}`}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="rounded-3xl p-5 sm:p-6 bg-[#111216]/90 backdrop-blur-md border border-white/[0.1] shadow-[0_14px_34px_rgba(0,0,0,0.5)] space-y-4"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                  Step {activeTimerStageIdx + 1} / {timerSchedule.length} · {activeTimerStage.time}
-                </span>
-                {nextTimerStage &&
-                Math.max(0, nextTimerStage.startSec - elapsedSec) <= 5 &&
-                timerRunning ? (
-                  <span className="text-[11px] font-mono font-bold bg-zinc-100 text-[#070709] px-3 py-1 rounded-full animate-pulse">
-                    POUR IN {Math.max(0, nextTimerStage.startSec - elapsedSec)}S
-                  </span>
-                ) : nextTimerStage ? (
-                  <span className="text-[11px] font-mono text-zinc-400">
-                    Next: {nextTimerStage.time} ({nextTimerStage.cum}g)
-                  </span>
-                ) : (
-                  <span className="text-[11px] font-mono text-emerald-400">
-                    Cup Yield ~{brewMath.beverageYield} ml
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 font-mono">
-                <div className="scale-bezel border border-white/[0.1] rounded-2xl p-3.5 sm:p-4">
-                  <span className="text-[10px] text-zinc-500 tracking-wider block">ADD WATER</span>
-                  <span className="text-3xl sm:text-4xl font-bold text-zinc-100 leading-tight block mt-1">
-                    {activeTimerStage.add > 0 ? `+${activeTimerStage.add}g` : 'Swirl'}
-                  </span>
-                </div>
-                <div className="scale-bezel border border-white/[0.14] rounded-2xl p-3.5 sm:p-4">
-                  <span className="text-[10px] text-zinc-400 tracking-wider block">SCALE TARGET</span>
-                  <span className="text-4xl sm:text-5xl font-bold text-zinc-50 leading-tight block mt-0.5">
-                    {activeTimerStage.cum}g
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="text-base sm:text-lg font-semibold text-zinc-50">
-                  {activeTimerStage.label}
-                </h3>
-                <p className="text-xs sm:text-sm text-zinc-300 mt-1 leading-relaxed">
-                  {activeTimerStage.action}
-                </p>
-              </div>
-
-              <div className="w-full h-1.5 bg-[#070709] rounded-full overflow-hidden border border-white/[0.06]">
-                <div
-                  className="h-full bg-zinc-200 transition-all duration-300"
-                  style={{ width: `${timerRunning || elapsedSec > 0 ? stageProgress : 0}%` }}
-                />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+      {/* RIGHT HALF (Landscape): FULL-HEIGHT REAL-TIME VIRTUAL POUR SIMULATOR & FLOW-RATE PACER */}
+      <div className="w-full phone-land:h-full phone-land:flex phone-land:flex-col phone-land:justify-center">
+        <VirtualPourSimulator
+          profiles={pourProfiles}
+          smoothTime={smoothTime}
+          timerRunning={timerRunning}
+          totalWater={brewMath.totalWater}
+          totalDrawdownSec={model.activeDrawdownSec}
+          className="phone-land:max-w-none phone-land:h-full phone-land:flex phone-land:flex-col phone-land:justify-between"
+        />
+      </div>
       </div>
 
-      {/* FULL-WIDTH VERTICALLY STACKED POUR TIMELINE (NO ACCENT HIGHLIGHT) */}
+      {/* 2. AUTO-VANISHING SMART STEP NOTIFICATION BANNER (Portrait position — in landscape shown inside Left Half) */}
+      <div className="phone-land:hidden">
+      <AnimatePresence initial={false}>
+        {smartBanner && (
+          <motion.div
+            key={smartBanner.key}
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: -12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className={`w-full max-w-2xl mx-auto rounded-2xl px-4 py-3.5 border backdrop-blur-md shadow-[0_12px_30px_rgba(0,0,0,0.45)] ${
+              smartBanner.mode === 'upcoming'
+                ? 'bg-[#C86D44]/15 border-[#E86F3A]/65'
+                : 'bg-[#181615]/95 border-[#FF9466]/55'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className={`inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1 rounded-xl shrink-0 ${
+                    smartBanner.mode === 'upcoming'
+                      ? 'bg-[#E86F3A] text-[#070709]'
+                      : 'bg-[#E86F3A]/20 text-[#FF9466] border border-[#E86F3A]/50'
+                  }`}
+                >
+                  {smartBanner.mode === 'upcoming' ? (
+                    <BellRing className="w-3 h-3" />
+                  ) : (
+                    <Droplets className="w-3 h-3" />
+                  )}
+                  <span>{smartBanner.badge}</span>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-zinc-50 truncate">
+                    {smartBanner.label}
+                  </p>
+                  <p className="text-[11px] text-zinc-400 truncate">{smartBanner.action}</p>
+                </div>
+              </div>
+
+              <div className="text-right font-mono shrink-0">
+                <div className="text-sm sm:text-base font-bold text-[#FF9466] leading-tight">
+                  → {smartBanner.targetWeight}g
+                </div>
+                <div className="text-[11px] text-zinc-300 mt-0.5">
+                  {smartBanner.flowRateGps > 0
+                    ? `${smartBanner.flowRateGps.toFixed(1)} g/s`
+                    : 'Swirl / Rest'}
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      </div>
+
+      {/* FULL-WIDTH VERTICALLY STACKED POUR TIMELINE (2-column grid in landscape) */}
       <div className="w-full space-y-2.5">
         <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 px-1">
           <span>POUR TIMELINE</span>
           <span>Tap step to jump</span>
         </div>
-        <div className="flex flex-col gap-2.5">
-          {timerSchedule.map((st, idx) => {
+        <div className="flex flex-col gap-2.5 phone-land:grid phone-land:grid-cols-2 phone-land:gap-2.5">
+          {pourProfiles.map((st, idx) => {
             const isDone = elapsedSec >= st.endSec && idx < activeTimerStageIdx;
+            const isCurrent = (timerRunning || elapsedSec > 0) && idx === activeTimerStageIdx;
             return (
               <button
                 key={idx}
                 type="button"
                 onClick={() => onJumpToStep(idx, st.startSec)}
-                className={`w-full text-left px-4 py-3.5 rounded-2xl flex items-center justify-between gap-4 active:scale-[0.99] transition-all ${
-                  isDone
-                    ? 'bg-[#111216]/50 border border-white/[0.05] opacity-55 hover:border-white/[0.14]'
-                    : 'bg-[#111216]/80 border border-white/[0.06] hover:border-white/[0.14]'
+                className={`w-full text-left px-4 py-3.5 rounded-2xl flex items-center justify-between gap-4 active:scale-[0.99] transition-all cursor-pointer ${
+                  isCurrent
+                    ? 'bg-[#181615] border border-[#C86D44]/55'
+                    : isDone
+                      ? 'bg-[#111216]/50 border border-white/[0.05] opacity-55 hover:border-white/[0.14]'
+                      : 'bg-[#111216]/80 border border-white/[0.06] hover:border-white/[0.14]'
                 }`}
               >
                 <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                  <span className="font-mono text-xs px-2.5 py-1 rounded-lg border shrink-0 bg-white/[0.05] border-transparent text-zinc-400">
+                  <span
+                    className={`font-mono text-xs px-2.5 py-1 rounded-lg border shrink-0 ${
+                      isCurrent
+                        ? 'bg-[#C86D44]/15 border-[#C86D44]/50 text-[#FF9466]'
+                        : 'bg-white/[0.05] border-transparent text-zinc-400'
+                    }`}
+                  >
                     {st.time}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -372,7 +584,9 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
                     {st.cum}g
                   </div>
                   <div className="text-[11px] mt-0.5 text-zinc-500">
-                    {st.add > 0 ? `+${st.add}g` : 'Swirl'}
+                    {st.add > 0
+                      ? `+${st.add}g · ${st.flowRateGps.toFixed(1)} g/s`
+                      : 'Swirl'}
                   </div>
                 </div>
               </button>
@@ -386,7 +600,7 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
         type="button"
         whileTap={{ scale: 0.97 }}
         onClick={onOpenPostBrewLog}
-        className="w-full min-h-[76px] py-5 px-5 rounded-2xl bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] text-[#070709] text-sm font-semibold transition-colors flex items-center justify-center gap-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_24px_rgba(232,111,58,0.28)]"
+        className="w-full min-h-[76px] py-5 px-5 rounded-2xl bg-[#E86F3A] hover:bg-[#F47E4A] active:bg-[#C25222] text-[#070709] text-sm font-semibold transition-colors flex items-center justify-center gap-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_24px_rgba(232,111,58,0.28)] cursor-pointer"
       >
         <NotebookPen className="w-4 h-4" />
         <span>Post-Brew Log</span>

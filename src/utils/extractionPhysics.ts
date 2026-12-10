@@ -16,6 +16,7 @@ import type {
   SensoryTarget,
   TimedPourStep,
 } from '../types/coffee';
+import { CUSTOM_VARIETY_ID, MIXED_VARIETALS_ID, VARIETIES } from '../data/coffeeAtlas';
 
 export const RETENTION_FACTOR = 2.0;
 
@@ -41,14 +42,113 @@ export function formatSeconds(sec: number): string {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
+export interface ResolvedVarietalProfile {
+  densityMod: number;
+  sweetnessMod: number;
+  acidityMod: number;
+  clarityMod: number;
+  clickOffset: number;
+  tempOffset: number;
+  displayLabel: string;
+}
+
+const NEUTRAL_VARIETAL_PROFILE: ResolvedVarietalProfile = {
+  densityMod: 0,
+  sweetnessMod: 0,
+  acidityMod: 0,
+  clarityMod: 0,
+  clickOffset: 0,
+  tempOffset: 0,
+  displayLabel: '',
+};
+
+/**
+ * Resolves 1, 2, or 3 selected varietals (or special options) into a unified extraction profile:
+ * - 1 varietal: exact density, acidity, clarity, sweetness, C40 click, and temp offsets.
+ * - 2-3 varietals: arithmetic mean of all offsets across chosen cultivars.
+ * - Mixed Varietals / Field Blend: 0 extreme varietal offset (inherits Single Origin country baseline).
+ * - Custom / Other Cultivar: neutral baseline with custom cultivar display name.
+ */
+export function resolveVarietiesProfile(
+  varietyIds: string[],
+  customVarietyName = '',
+): ResolvedVarietalProfile {
+  const uniqueIds = Array.from(new Set(varietyIds.filter(Boolean)));
+  if (uniqueIds.length === 0) {
+    return NEUTRAL_VARIETAL_PROFILE;
+  }
+
+  if (uniqueIds.includes(MIXED_VARIETALS_ID)) {
+    const mixed = VARIETIES.find((v) => v.id === MIXED_VARIETALS_ID);
+    return {
+      densityMod: 0,
+      sweetnessMod: 0,
+      acidityMod: 0,
+      clarityMod: 0,
+      clickOffset: 0,
+      tempOffset: 0,
+      displayLabel: mixed?.name ?? 'Mixed Varietals / Field Blend',
+    };
+  }
+
+  if (uniqueIds.includes(CUSTOM_VARIETY_ID)) {
+    const custom = VARIETIES.find((v) => v.id === CUSTOM_VARIETY_ID);
+    return {
+      densityMod: 0,
+      sweetnessMod: 0,
+      acidityMod: 0,
+      clarityMod: 0,
+      clickOffset: 0,
+      tempOffset: 0,
+      displayLabel: customVarietyName.trim() || custom?.name || 'Custom / Other Cultivar',
+    };
+  }
+
+  const matched = uniqueIds
+    .map((id) => VARIETIES.find((v) => v.id === id))
+    .filter((v): v is CoffeeVariety => Boolean(v));
+
+  if (matched.length === 0) {
+    return NEUTRAL_VARIETAL_PROFILE;
+  }
+
+  const count = matched.length;
+  const totals = matched.reduce(
+    (acc, v) => ({
+      densityMod: acc.densityMod + v.densityMod,
+      sweetnessMod: acc.sweetnessMod + v.sweetnessMod,
+      acidityMod: acc.acidityMod + v.acidityMod,
+      clarityMod: acc.clarityMod + v.clarityMod,
+      clickOffset: acc.clickOffset + v.clickOffset,
+      tempOffset: acc.tempOffset + v.tempOffset,
+    }),
+    {
+      densityMod: 0,
+      sweetnessMod: 0,
+      acidityMod: 0,
+      clarityMod: 0,
+      clickOffset: 0,
+      tempOffset: 0,
+    },
+  );
+
+  return {
+    densityMod: totals.densityMod / count,
+    sweetnessMod: totals.sweetnessMod / count,
+    acidityMod: totals.acidityMod / count,
+    clarityMod: totals.clarityMod / count,
+    clickOffset: totals.clickOffset / count,
+    tempOffset: totals.tempOffset / count,
+    displayLabel: matched.map((v) => v.name).join(' · '),
+  };
+}
+
 export function computeCompositeBean(params: {
   composition: CompositionType;
   blendSplitA: number;
   countryA: AtlasCountry;
   countryB: AtlasCountry;
-  varietyA: CoffeeVariety;
-  varietyB: CoffeeVariety;
-  varietyAId: string;
+  varietyAIds: string[];
   varietyBId: string;
   customVarietyA: string;
   customVarietyB: string;
@@ -60,9 +160,7 @@ export function computeCompositeBean(params: {
     blendSplitA,
     countryA,
     countryB,
-    varietyA,
-    varietyB,
-    varietyAId,
+    varietyAIds,
     varietyBId,
     customVarietyA,
     customVarietyB,
@@ -73,29 +171,40 @@ export function computeCompositeBean(params: {
   const wA = composition === 'single' ? 1 : blendSplitA / 100;
   const wB = 1 - wA;
 
+  const effectiveAIds =
+    composition === 'single'
+      ? varietyAIds
+      : varietyAIds.length > 0
+      ? [varietyAIds[0]]
+      : [];
+  const profileA = resolveVarietiesProfile(effectiveAIds, customVarietyA);
+  const profileB = resolveVarietiesProfile(varietyBId ? [varietyBId] : [], customVarietyB);
+
   const density =
-    (countryA.density + varietyA.densityMod) * wA +
-    (countryB.density + varietyB.densityMod) * wB;
-  const clickOffset = processA.clickOffset * wA + processB.clickOffset * wB;
-  const tempOffset = processA.tempOffset * wA + processB.tempOffset * wB;
+    (countryA.density + profileA.densityMod) * wA +
+    (countryB.density + profileB.densityMod) * wB;
+  const clickOffset =
+    (processA.clickOffset + profileA.clickOffset) * wA +
+    (processB.clickOffset + profileB.clickOffset) * wB;
+  const tempOffset =
+    (processA.tempOffset + profileA.tempOffset) * wA +
+    (processB.tempOffset + profileB.tempOffset) * wB;
 
   const baseSweetness =
-    (countryA.bias.sweetness + varietyA.sweetnessMod + processA.shift.sweetness) * wA +
-    (countryB.bias.sweetness + varietyB.sweetnessMod + processB.shift.sweetness) * wB;
+    (countryA.bias.sweetness + profileA.sweetnessMod + processA.shift.sweetness) * wA +
+    (countryB.bias.sweetness + profileB.sweetnessMod + processB.shift.sweetness) * wB;
   const baseAcidity =
-    (countryA.bias.acidity + processA.shift.acidity) * wA +
-    (countryB.bias.acidity + processB.shift.acidity) * wB;
+    (countryA.bias.acidity + profileA.acidityMod + processA.shift.acidity) * wA +
+    (countryB.bias.acidity + profileB.acidityMod + processB.shift.acidity) * wB;
   const baseClarity =
-    (countryA.bias.clarity + varietyA.clarityMod + processA.shift.clarity) * wA +
-    (countryB.bias.clarity + varietyB.clarityMod + processB.shift.clarity) * wB;
+    (countryA.bias.clarity + profileA.clarityMod + processA.shift.clarity) * wA +
+    (countryB.bias.clarity + profileB.clarityMod + processB.shift.clarity) * wB;
   const baseBody =
     (countryA.bias.body + processA.shift.body) * wA +
     (countryB.bias.body + processB.shift.body) * wB;
 
-  const resolvedVarietyA =
-    varietyAId === 'custom' && customVarietyA.trim() ? customVarietyA.trim() : varietyA.name;
-  const resolvedVarietyB =
-    varietyBId === 'custom' && customVarietyB.trim() ? customVarietyB.trim() : varietyB.name;
+  const resolvedVarietyA = profileA.displayLabel || VARIETIES[0].name;
+  const resolvedVarietyB = profileB.displayLabel || VARIETIES[0].name;
 
   const labelA = `${countryA.name} · ${resolvedVarietyA} · ${processA.name}`;
   const title =
@@ -220,8 +329,10 @@ export function computeExtractionModel(params: {
     ? Math.max(15, Math.min(35, Math.round(rawRecClicks)))
     : Math.max(17, Math.min(26, Math.round(rawRecClicks)));
   const activeClicks =
-    clickOverride !== null ? Math.max(15, Math.min(35, clickOverride)) : recommendedClicks;
-  const approxMicrons = activeClicks * 30;
+    clickOverride !== null
+      ? Math.max(15, Math.min(35, Math.round(clickOverride * 2) / 2))
+      : recommendedClicks;
+  const approxMicrons = Math.round(activeClicks * 30);
 
   const flavorTempAdj = flavorSteering <= -50 ? 1 : flavorSteering >= 50 ? -1 : 0;
   const recommendedTemp = activeMethod.isCustom

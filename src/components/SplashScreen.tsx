@@ -43,21 +43,21 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onDismiss }) => {
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 1.0, ease: [0.16, 1, 0.3, 1] }}
-        className="pointer-events-none absolute top-[44%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] h-[380px] sm:w-[500px] sm:h-[500px] rounded-full"
+        className="pointer-events-none absolute top-[36%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] h-[380px] sm:w-[500px] sm:h-[500px] rounded-full"
         style={{
           background:
             'radial-gradient(circle, rgba(200,109,68,0.16) 0%, rgba(200,109,68,0.045) 44%, rgba(9,9,11,0) 72%)',
         }}
       />
 
-      {/* Centered Logo & Brand Lockup — Phase 1 (0.0s - 1.1s) */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 pt-12 text-center">
+      {/* Centered Logo & Brand Lockup — Positioned higher with generous separation from CTA */}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 pt-8 pb-20 sm:pb-28 phone-land:pt-4 phone-land:pb-12 text-center">
         {/* Gentle One-Shot Rising Steam Lines (Settle Cleanly, No Infinite Loop) */}
         <svg
           viewBox="0 0 64 32"
           fill="none"
           aria-hidden="true"
-          className="w-16 h-8 mb-2 overflow-visible"
+          className="w-16 h-8 phone-land:w-12 phone-land:h-6 mb-2 phone-land:mb-1 overflow-visible"
         >
           {STEAM_PATHS.map((steam) => (
             <motion.path
@@ -88,7 +88,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onDismiss }) => {
           transition={{ type: 'spring', stiffness: 220, damping: 24 }}
           className="flex items-center justify-center"
         >
-          <V60LogoIcon strokeWidth={2.5} className="w-24 h-24 text-white" />
+          <V60LogoIcon strokeWidth={2.5} className="w-24 h-24 phone-land:w-16 phone-land:h-16 text-white" />
         </motion.div>
 
         {/* Wordmark Only */}
@@ -96,29 +96,29 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onDismiss }) => {
           initial={{ opacity: 0, scale: 0.94, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 220, damping: 24, delay: 0.12 }}
-          className="mt-5 text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50"
+          className="mt-5 phone-land:mt-3 text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50"
         >
           The Coffee Lab
         </motion.h1>
       </div>
 
-      {/* Bottom Terracotta CTA Area — Phase 2 (~1.0s onward) */}
+      {/* Bottom Terracotta CTA & Bottom-Anchored Credit */}
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.95, type: 'spring', stiffness: 260, damping: 24 }}
-        className="relative z-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] px-6 max-w-md mx-auto w-full flex flex-col items-center"
+        className="relative z-10 mt-6 phone-land:mt-4 px-6 max-w-md mx-auto w-full flex flex-col items-center"
       >
         <motion.button
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={onDismiss}
-          className="w-full bg-[#C86D44] hover:bg-[#D47A52] text-zinc-950 font-semibold text-base py-4 px-6 rounded-2xl shadow-lg shadow-[#C86D44]/15 transition-colors cursor-pointer"
+          className="w-full bg-[#C86D44] hover:bg-[#D47A52] text-zinc-950 font-semibold text-base py-4 phone-land:py-3.5 px-6 rounded-2xl shadow-lg shadow-[#C86D44]/15 transition-colors cursor-pointer"
         >
           Let&apos;s brew!
         </motion.button>
 
-        <p className="mt-4 text-[11px] font-mono text-zinc-600 tracking-wide">
+        <p className="mt-10 sm:mt-12 phone-land:mt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] phone-land:pb-[max(0.75rem,env(safe-area-inset-bottom))] text-[11px] font-mono text-zinc-600 tracking-wide">
           created by: zamar
         </p>
       </motion.div>

@@ -61,26 +61,31 @@ export const GROUPED_COUNTRIES: Array<{ region: RegionName; items: AtlasCountry[
 );
 
 // ============================================================================
-// COFFEE VARIETIES / CULTIVARS (17)
+// COFFEE VARIETIES / CULTIVARS (16 STANDARD + 2 SPECIAL OPTIONS)
 // ============================================================================
+export const MIXED_VARIETALS_ID = 'mixed_varietals';
+export const CUSTOM_VARIETY_ID = 'custom';
+export const MAX_SINGLE_ORIGIN_VARIETALS = 3;
+
 export const VARIETIES: CoffeeVariety[] = [
-  { id: 'heirloom', name: 'Ethiopian Heirloom / Landrace', densityMod: 0.03, sweetnessMod: 2, clarityMod: 6 },
-  { id: 'gesha', name: 'Gesha / Geisha', densityMod: 0.04, sweetnessMod: 4, clarityMod: 10 },
-  { id: 'sl28', name: 'SL28', densityMod: 0.04, sweetnessMod: 4, clarityMod: 7 },
-  { id: 'sl34', name: 'SL34', densityMod: 0.03, sweetnessMod: 5, clarityMod: 5 },
-  { id: 'pink_bourbon', name: 'Pink Bourbon', densityMod: 0.03, sweetnessMod: 6, clarityMod: 7 },
-  { id: 'bourbon', name: 'Red / Yellow Bourbon', densityMod: 0.01, sweetnessMod: 7, clarityMod: 2 },
-  { id: 'typica', name: 'Typica', densityMod: 0.01, sweetnessMod: 4, clarityMod: 6 },
-  { id: 'caturra', name: 'Caturra', densityMod: 0.0, sweetnessMod: 5, clarityMod: 3 },
-  { id: 'catuai', name: 'Catuai', densityMod: -0.01, sweetnessMod: 5, clarityMod: 2 },
-  { id: 'pacamara', name: 'Pacamara', densityMod: 0.01, sweetnessMod: 7, clarityMod: 3 },
-  { id: 'maragogipe', name: 'Maragogipe', densityMod: -0.01, sweetnessMod: 6, clarityMod: 3 },
-  { id: 'castillo', name: 'Castillo', densityMod: 0.0, sweetnessMod: 4, clarityMod: 2 },
-  { id: 'colombia_var', name: 'Variedad Colombia', densityMod: 0.0, sweetnessMod: 4, clarityMod: 2 },
-  { id: 'mundo_novo', name: 'Mundo Novo', densityMod: -0.02, sweetnessMod: 6, clarityMod: 0 },
-  { id: 'catimor', name: 'Catimor / Sarchimor', densityMod: -0.02, sweetnessMod: 3, clarityMod: -1 },
-  { id: 'ruiru11', name: 'Ruiru 11 / Batian', densityMod: 0.01, sweetnessMod: 3, clarityMod: 4 },
-  { id: 'custom', name: 'Custom / Other Cultivar', densityMod: 0.0, sweetnessMod: 4, clarityMod: 4 },
+  { id: 'heirloom', name: 'Ethiopian Heirloom / Landrace', densityMod: 0.03, sweetnessMod: 2, acidityMod: 4, clarityMod: 6, clickOffset: 0.5, tempOffset: 0 },
+  { id: 'gesha', name: 'Gesha / Geisha', densityMod: 0.04, sweetnessMod: 4, acidityMod: 6, clarityMod: 10, clickOffset: -0.5, tempOffset: 1 },
+  { id: 'sl28', name: 'SL28', densityMod: 0.04, sweetnessMod: 4, acidityMod: 7, clarityMod: 7, clickOffset: -0.5, tempOffset: 1 },
+  { id: 'sl34', name: 'SL34', densityMod: 0.03, sweetnessMod: 5, acidityMod: 5, clarityMod: 5, clickOffset: 0, tempOffset: 0 },
+  { id: 'pink_bourbon', name: 'Pink Bourbon', densityMod: 0.03, sweetnessMod: 6, acidityMod: 6, clarityMod: 7, clickOffset: -0.5, tempOffset: 0.5 },
+  { id: 'bourbon', name: 'Red / Yellow Bourbon', densityMod: 0.01, sweetnessMod: 7, acidityMod: 1, clarityMod: 2, clickOffset: 0, tempOffset: 0 },
+  { id: 'typica', name: 'Typica', densityMod: 0.01, sweetnessMod: 4, acidityMod: 3, clarityMod: 6, clickOffset: 0, tempOffset: 0.5 },
+  { id: 'caturra', name: 'Caturra', densityMod: 0.0, sweetnessMod: 5, acidityMod: 3, clarityMod: 3, clickOffset: 0, tempOffset: 0 },
+  { id: 'catuai', name: 'Catuai', densityMod: -0.01, sweetnessMod: 5, acidityMod: 1, clarityMod: 2, clickOffset: 0.5, tempOffset: -0.5 },
+  { id: 'pacamara', name: 'Pacamara', densityMod: 0.01, sweetnessMod: 7, acidityMod: 2, clarityMod: 3, clickOffset: 0.5, tempOffset: -0.5 },
+  { id: 'maragogipe', name: 'Maragogipe', densityMod: -0.01, sweetnessMod: 6, acidityMod: 1, clarityMod: 3, clickOffset: 1, tempOffset: -1 },
+  { id: 'castillo', name: 'Castillo', densityMod: 0.0, sweetnessMod: 4, acidityMod: 2, clarityMod: 2, clickOffset: 0, tempOffset: 0 },
+  { id: 'colombia_var', name: 'Variedad Colombia', densityMod: 0.0, sweetnessMod: 4, acidityMod: 2, clarityMod: 2, clickOffset: 0, tempOffset: 0 },
+  { id: 'mundo_novo', name: 'Mundo Novo', densityMod: -0.02, sweetnessMod: 6, acidityMod: -2, clarityMod: 0, clickOffset: 0.5, tempOffset: -1 },
+  { id: 'catimor', name: 'Catimor / Sarchimor', densityMod: -0.02, sweetnessMod: 3, acidityMod: -2, clarityMod: -1, clickOffset: 1, tempOffset: -1 },
+  { id: 'ruiru11', name: 'Ruiru 11 / Batian', densityMod: 0.01, sweetnessMod: 3, acidityMod: 3, clarityMod: 4, clickOffset: 0.5, tempOffset: -0.5 },
+  { id: MIXED_VARIETALS_ID, name: 'Mixed Varietals / Field Blend', densityMod: 0.0, sweetnessMod: 0, acidityMod: 0, clarityMod: 0, clickOffset: 0, tempOffset: 0 },
+  { id: CUSTOM_VARIETY_ID, name: 'Custom / Other Cultivar', densityMod: 0.0, sweetnessMod: 0, acidityMod: 0, clarityMod: 0, clickOffset: 0, tempOffset: 0 },
 ];
 
 // ============================================================================

@@ -6,10 +6,10 @@ import {
   PROCESSES,
   ROAST_LEVELS,
   SENSORY_TARGETS,
-  VARIETIES,
 } from './data/coffeeAtlas';
 import type {
   AppStep,
+  AxleMode,
   BrewMethod,
   CalcMode,
   CompositionType,
@@ -17,6 +17,10 @@ import type {
   PaperType,
   PostBrewLogEntry,
 } from './types/coffee';
+import {
+  formatClicksCompact,
+  normalizeStandardClicks,
+} from './utils/axleMode';
 import {
   playChimePreview,
   playCountdownTick,
@@ -36,6 +40,7 @@ import { BottomNavDock } from './components/BottomNavDock';
 import { Header } from './components/Header';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import type { PostBrewDraftPayload } from './components/PostBrewLogCard';
+import { PullToResetBar } from './components/PullToResetBar';
 import { RecipeModal, type RecipeFormDefaults } from './components/RecipeModal';
 import { SplashScreen } from './components/SplashScreen';
 import { BrewTimerScreen } from './screens/BrewTimerScreen';
@@ -46,17 +51,31 @@ import { SensoryLabScreen } from './screens/SensoryLabScreen';
 const STORAGE_KEY_RECIPES = 'the_coffee_lab_saved_recipes_v1';
 const STORAGE_KEY_POST_BREW_LOG = 'the_coffee_lab_post_brew_log_v1';
 
+type NavTarget = 'home' | AppStep;
+
+const NAV_TARGET_LABEL: Record<NavTarget, string> = {
+  home: 'Home',
+  1: 'Origin',
+  2: 'Calibrate',
+  3: 'Brew',
+  4: 'Log',
+};
+
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [step, setStep] = useState<AppStep>(1);
-  const [paperType, setPaperType] = useState<PaperType>('untabbed');
+  const [navHistory, setNavHistory] = useState<NavTarget[]>(['home']);
+  const [resetNonce, setResetNonce] = useState(0);
+  const [paperType, setPaperType] = useState<PaperType>('tabbed');
+  const [axleMode, setAxleMode] = useState<AxleMode>('standard');
   const [composition, setComposition] = useState<CompositionType>('single');
 
   // Screen 1: Origin specification (all required fields must be selected to unlock Lab & Timer)
   const [countryAId, setCountryAId] = useState('');
-  const [varietyAId, setVarietyAId] = useState('');
+  const [varietyAIds, setVarietyAIds] = useState<string[]>([]);
   const [customVarietyA, setCustomVarietyA] = useState('');
   const [processAId, setProcessAId] = useState('');
+  const [varietalSheetOpen, setVarietalSheetOpen] = useState(false);
 
   const [countryBId, setCountryBId] = useState('');
   const [varietyBId, setVarietyBId] = useState('');
@@ -98,6 +117,13 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [savedRecipes]);
+
+  const handleChangeAxleMode = useCallback((nextMode: AxleMode) => {
+    setAxleMode(nextMode);
+    if (nextMode === 'standard') {
+      setClickOverride((prev) => (prev !== null ? Math.round(prev) : null));
+    }
+  }, []);
 
   const [recipeModalDefaults, setRecipeModalDefaults] = useState<RecipeFormDefaults | null>(null);
   const [recipeModalOpen, setRecipeModalOpen] = useState(false);
@@ -150,14 +176,14 @@ export default function App() {
 
   // Origin validation gate
   const isOriginComplete = useMemo(() => {
-    const hasA = Boolean(countryAId && varietyAId && processAId);
+    const hasA = Boolean(countryAId && varietyAIds.length > 0 && processAId);
     const hasB =
       composition === 'single' ? true : Boolean(countryBId && varietyBId && processBId);
     return Boolean(hasA && hasB && roastId && targetId);
   }, [
     composition,
     countryAId,
-    varietyAId,
+    varietyAIds,
     processAId,
     countryBId,
     varietyBId,
@@ -177,14 +203,6 @@ export default function App() {
   );
   const countryA = selectedCountryA || ATLAS_COUNTRIES[0];
   const countryB = selectedCountryB || ATLAS_COUNTRIES[1];
-  const varietyA = useMemo(
-    () => VARIETIES.find((v) => v.id === varietyAId) || VARIETIES[0],
-    [varietyAId],
-  );
-  const varietyB = useMemo(
-    () => VARIETIES.find((v) => v.id === varietyBId) || VARIETIES[0],
-    [varietyBId],
-  );
   const processA = useMemo(
     () => PROCESSES.find((p) => p.id === processAId) || PROCESSES[0],
     [processAId],
@@ -222,9 +240,7 @@ export default function App() {
         blendSplitA,
         countryA,
         countryB,
-        varietyA,
-        varietyB,
-        varietyAId,
+        varietyAIds,
         varietyBId,
         customVarietyA,
         customVarietyB,
@@ -236,9 +252,7 @@ export default function App() {
       blendSplitA,
       countryA,
       countryB,
-      varietyA,
-      varietyB,
-      varietyAId,
+      varietyAIds,
       varietyBId,
       customVarietyA,
       customVarietyB,
@@ -395,6 +409,15 @@ export default function App() {
     }
   }, []);
 
+  const navigateToStep = useCallback(
+    (nextStep: AppStep) => {
+      if (nextStep === step) return;
+      setNavHistory((prev) => [...prev.slice(-19), step]);
+      setStep(nextStep);
+    },
+    [step],
+  );
+
   const handleProceedToStudio = useCallback(() => {
     if (!isOriginComplete) {
       showToast('Please select all Origin fields first');
@@ -418,9 +441,9 @@ export default function App() {
     setYieldInput(String(y));
 
     setTimerRunning(false);
-    setStep(2);
+    navigateToStep(2);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [isOriginComplete, activeTarget, doseInput, showToast]);
+  }, [isOriginComplete, activeTarget, doseInput, showToast, navigateToStep]);
 
   const handleResetBrewTimer = useCallback(() => {
     setTimerRunning(false);
@@ -429,6 +452,7 @@ export default function App() {
   }, []);
 
   const handleEnterApp = useCallback(() => {
+    setNavHistory(['home']);
     setStep(1);
     setShowSplash(false);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -436,21 +460,91 @@ export default function App() {
 
   const handleReturnToHome = useCallback(() => {
     setTimerRunning(false);
+    setElapsedSec(0);
+    lastCueRef.current = '';
     setRecipeModalOpen(false);
+    setNavHistory([]);
     setShowSplash(true);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
+  const fallbackPrevTarget: NavTarget = step === 1 ? 'home' : ((step - 1) as AppStep);
+  const previousNavTarget: NavTarget =
+    navHistory.length > 0 ? navHistory[navHistory.length - 1] : fallbackPrevTarget;
+  const backLabel = NAV_TARGET_LABEL[previousNavTarget];
+
+  const handleGoBack = useCallback(() => {
+    const target: NavTarget =
+      navHistory.length > 0
+        ? navHistory[navHistory.length - 1]
+        : step === 1
+          ? 'home'
+          : ((step - 1) as AppStep);
+
+    setNavHistory((prev) => prev.slice(0, -1));
+
+    if (target === 'home') {
+      handleReturnToHome();
+      return;
+    }
+
+    if (step === 3 && target !== 3) {
+      setTimerRunning(false);
+    }
+    setStep(target);
+  }, [navHistory, step, handleReturnToHome]);
+
+  const handlePullDownReset = useCallback(() => {
+    // Stop and reset any active or paused timer to 0:00
+    setTimerRunning(false);
+    setElapsedSec(0);
+    lastCueRef.current = '';
+
+    // Reset all active Origin & Sensory Lab form fields back to clean blank/default values
+    // (Preserves savedRecipes and postBrewLogs in localStorage)
+    setPaperType('tabbed');
+    setAxleMode('standard');
+    setComposition('single');
+    setCountryAId('');
+    setVarietyAIds([]);
+    setCustomVarietyA('');
+    setProcessAId('');
+    setCountryBId('');
+    setVarietyBId('');
+    setCustomVarietyB('');
+    setProcessBId('');
+    setBlendSplitA(50);
+    setRoastId('');
+    setTargetId('');
+
+    setBrewMethodId('');
+    setCalcMode('dose');
+    setRatio(16.0);
+    setDoseInput('18.0');
+    setWaterInput('288');
+    setYieldInput('252');
+    setClickOverride(null);
+    setTempOverride(null);
+    setAgitationOverride(null);
+    setDrawdownOverride(null);
+    setFlavorSteering(0);
+    setResetNonce((prev) => prev + 1);
+
+    showToast('All fields reset to default');
+  }, [showToast]);
+
   // Post-Brew Log Handlers
   const handleApplyDialIn = useCallback(
     (nextClicks: number, nextTemp: number, _summary: string) => {
-      const clampedClicks = Math.max(15, Math.min(35, Math.round(nextClicks)));
+      const clampedClicks = normalizeStandardClicks(nextClicks);
       const clampedTemp = Math.max(82, Math.min(100, Math.round(nextTemp)));
       setClickOverride(clampedClicks);
       setTempOverride(clampedTemp);
-      showToast(`Applied to Lab: ${clampedClicks} clicks · ${clampedTemp}°C`);
+      showToast(
+        `Applied to Lab: ${formatClicksCompact(clampedClicks, axleMode)} · ${clampedTemp}°C`,
+      );
     },
-    [showToast],
+    [axleMode, showToast],
   );
 
   const handleSavePostBrewLog = useCallback(
@@ -487,7 +581,8 @@ export default function App() {
         setupSnapshot: {
           composition,
           countryAId,
-          varietyAId,
+          varietyAId: varietyAIds[0] ?? '',
+          varietyAIds,
           processAId,
           roastId,
           targetId,
@@ -518,7 +613,7 @@ export default function App() {
       model.estimatedTDS,
       model.activeDrawdownSec,
       countryAId,
-      varietyAId,
+      varietyAIds,
       processAId,
       roastId,
       targetId,
@@ -534,7 +629,11 @@ export default function App() {
       if (entry.setupSnapshot) {
         setComposition(entry.setupSnapshot.composition);
         if (entry.setupSnapshot.countryAId) setCountryAId(entry.setupSnapshot.countryAId);
-        if (entry.setupSnapshot.varietyAId) setVarietyAId(entry.setupSnapshot.varietyAId);
+        if (entry.setupSnapshot.varietyAIds && entry.setupSnapshot.varietyAIds.length > 0) {
+          setVarietyAIds(entry.setupSnapshot.varietyAIds);
+        } else if (entry.setupSnapshot.varietyAId) {
+          setVarietyAIds([entry.setupSnapshot.varietyAId]);
+        }
         if (entry.setupSnapshot.processAId) setProcessAId(entry.setupSnapshot.processAId);
         if (entry.setupSnapshot.roastId) setRoastId(entry.setupSnapshot.roastId);
         if (entry.setupSnapshot.targetId) setTargetId(entry.setupSnapshot.targetId);
@@ -547,8 +646,9 @@ export default function App() {
       }
 
       const clampedRatio = Math.max(12.0, Math.min(20.0, Number(entry.ratio.toFixed(1))));
+      const normalizedClicks = normalizeStandardClicks(entry.clicks);
       setRatio(clampedRatio);
-      setClickOverride(Math.max(15, Math.min(35, Math.round(entry.clicks))));
+      setClickOverride(axleMode === 'standard' ? Math.round(normalizedClicks) : normalizedClicks);
       setTempOverride(Math.max(82, Math.min(100, Math.round(entry.temp))));
 
       if (entry.dose > 0) {
@@ -560,10 +660,12 @@ export default function App() {
         setYieldInput(String(y));
       }
 
-      setStep(2);
-      showToast(`Loaded setup: ${entry.clicks}c · ${entry.temp}°C · 1:${clampedRatio.toFixed(1)}`);
+      navigateToStep(2);
+      showToast(
+        `Loaded setup: ${formatClicksCompact(normalizedClicks, axleMode)} · ${entry.temp}°C · 1:${clampedRatio.toFixed(1)}`,
+      );
     },
-    [allMethods, showToast],
+    [allMethods, axleMode, showToast, navigateToStep],
   );
 
   const handleDeleteLogEntry = useCallback((id: string) => {
@@ -592,15 +694,16 @@ export default function App() {
       return;
     }
     handleResetBrewTimer();
-    setStep(3);
+    navigateToStep(3);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [isOriginComplete, isRecipeSelected, handleResetBrewTimer, showToast]);
+  }, [isOriginComplete, isRecipeSelected, handleResetBrewTimer, showToast, navigateToStep]);
 
   const handleSelectHeaderStep = useCallback(
     (targetStep: AppStep) => {
+      if (targetStep === step) return;
       if (targetStep === 1) {
         setTimerRunning(false);
-        setStep(1);
+        navigateToStep(1);
         return;
       }
       if (targetStep === 2) {
@@ -608,20 +711,20 @@ export default function App() {
         if (step === 1 && isOriginComplete) {
           handleProceedToStudio();
         } else {
-          setStep(2);
+          navigateToStep(2);
         }
         return;
       }
       if (targetStep === 3) {
-        setStep(3);
+        navigateToStep(3);
         return;
       }
       if (targetStep === 4) {
         setTimerRunning(false);
-        setStep(4);
+        navigateToStep(4);
       }
     },
-    [isOriginComplete, step, handleProceedToStudio],
+    [isOriginComplete, step, handleProceedToStudio, navigateToStep],
   );
 
   const handleToggleSound = useCallback(() => {
@@ -758,6 +861,7 @@ export default function App() {
   );
 
   return (
+    <>
     <AnimatePresence mode="wait">
       {showSplash ? (
         <SplashScreen key="welcome-home" onDismiss={handleEnterApp} />
@@ -780,24 +884,6 @@ export default function App() {
         }}
       />
 
-      {/* Toast Notification */}
-      <AnimatePresence>
-        {statusBanner && (
-          <motion.div
-            key="toast"
-            role="status"
-            initial={{ opacity: 0, y: 12, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.96 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed bottom-24 right-4 z-50 lab-card border-[#E86F3A]/60 text-zinc-100 px-4 py-2.5 rounded-xl shadow-[0_0_25px_rgba(232,111,58,0.22)] flex items-center gap-2 text-xs font-medium"
-          >
-            <span className="text-[#E86F3A] font-mono">●</span>
-            <span>{statusBanner}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* Offline Status Banner */}
       <OfflineIndicator />
 
@@ -805,11 +891,13 @@ export default function App() {
       <Header
         paperType={paperType}
         onChangePaperType={setPaperType}
+        axleMode={axleMode}
+        onChangeAxleMode={handleChangeAxleMode}
         onGoHome={handleReturnToHome}
       />
 
       {/* Main 4-Tab Workspace with Fluid Motion Transitions */}
-      <main className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6">
+      <main className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 landscape-shell-container pt-4 sm:pt-5 phone-land:pt-3">
         <AnimatePresence mode="wait">
           {step === 1 ? (
             <motion.div
@@ -826,8 +914,8 @@ export default function App() {
                 onChangeBlendSplitA={setBlendSplitA}
                 countryAId={countryAId}
                 onChangeCountryA={setCountryAId}
-                varietyAId={varietyAId}
-                onChangeVarietyA={setVarietyAId}
+                varietyAIds={varietyAIds}
+                onChangeVarietyAIds={setVarietyAIds}
                 customVarietyA={customVarietyA}
                 onChangeCustomVarietyA={setCustomVarietyA}
                 processAId={processAId}
@@ -848,6 +936,7 @@ export default function App() {
                 selectedCountryB={selectedCountryB}
                 isOriginComplete={isOriginComplete}
                 onContinue={handleProceedToStudio}
+                onVarietalSheetOpenChange={setVarietalSheetOpen}
               />
             </motion.div>
           ) : step === 2 ? (
@@ -859,6 +948,9 @@ export default function App() {
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             >
               <SensoryLabScreen
+                onBack={handleGoBack}
+                backLabel={backLabel}
+                axleMode={axleMode}
                 compositeBean={compositeBean}
                 activeRoast={activeRoast}
                 activeTarget={activeTarget}
@@ -912,6 +1004,7 @@ export default function App() {
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             >
               <BrewTimerScreen
+                axleMode={axleMode}
                 activeMethod={activeMethod}
                 compositeBean={compositeBean}
                 brewMath={brewMath}
@@ -932,10 +1025,8 @@ export default function App() {
                   setElapsedSec(startSec);
                   lastCueRef.current = `start_${idx}`;
                 }}
-                onBackToLab={() => {
-                  setTimerRunning(false);
-                  setStep(2);
-                }}
+                onBackToLab={handleGoBack}
+                backLabel={backLabel}
                 onOpenPostBrewLog={() => handleSelectHeaderStep(4)}
               />
             </motion.div>
@@ -948,6 +1039,8 @@ export default function App() {
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             >
               <PostBrewLogScreen
+                axleMode={axleMode}
+                resetNonce={resetNonce}
                 elapsedSec={elapsedSec}
                 activeMethod={activeMethod}
                 compositeBean={compositeBean}
@@ -959,19 +1052,18 @@ export default function App() {
                 onLoadSetup={handleLoadLogSetup}
                 onDeleteEntry={handleDeleteLogEntry}
                 onExportJson={handleExportPostBrewLogJson}
-                onBackToTimer={() => handleSelectHeaderStep(3)}
+                onBackToTimer={handleGoBack}
+                backLabel={backLabel}
               />
             </motion.div>
           )}
         </AnimatePresence>
       </main>
 
-      {/* Persistent Floating Frosted-Glass Bottom Navigation Dock */}
-      <BottomNavDock step={step} onSelectStep={handleSelectHeaderStep} />
-
           {/* Custom Recipe Creator / Editor Modal */}
           <RecipeModal
             isOpen={recipeModalOpen}
+            axleMode={axleMode}
             defaults={recipeModalDefaults}
             onClose={() => setRecipeModalOpen(false)}
             onSave={handleSaveRecipe}
@@ -979,5 +1071,30 @@ export default function App() {
         </motion.div>
       )}
     </AnimatePresence>
+
+    {/* Global Toast Notification (visible on every screen) */}
+    <AnimatePresence>
+      {statusBanner && (
+        <motion.div
+          key="toast"
+          role="status"
+          initial={{ opacity: 0, y: 12, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 8, scale: 0.96 }}
+          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          className="fixed bottom-24 right-4 z-50 lab-card border-[#E86F3A]/60 text-zinc-100 px-4 py-2.5 rounded-xl shadow-[0_0_25px_rgba(232,111,58,0.22)] flex items-center gap-2 text-xs font-medium"
+        >
+          <span className="text-[#E86F3A] font-mono">●</span>
+          <span>{statusBanner}</span>
+        </motion.div>
+      )}
+    </AnimatePresence>
+
+    {/* Pull-Down-to-Reset Top Indicator (portaled to document.body, active on every screen) */}
+    <PullToResetBar enabled={!recipeModalOpen && !varietalSheetOpen} onReset={handlePullDownReset} />
+
+    {/* Persistent Floating Bottom Navigation Dock (portaled to document.body outside animated containers) */}
+    {!showSplash && <BottomNavDock step={step} onSelectStep={handleSelectHeaderStep} />}
+    </>
   );
 }
