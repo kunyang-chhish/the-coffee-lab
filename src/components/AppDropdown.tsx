@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronDown } from 'lucide-react';
+import { triggerHaptic } from '../utils/audioAndWakeLock';
 
 export interface AppDropdownOption {
   value: string;
@@ -95,6 +96,7 @@ export const AppDropdown: React.FC<AppDropdownProps> = ({
   }, [open, flatOptions, value]);
 
   const toggleOpen = () => {
+    triggerHaptic('toggle');
     if (!open && triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
       // Reserve bottom dock height (~96px) so menu flips upward cleanly near bottom of screen
@@ -106,6 +108,7 @@ export const AppDropdown: React.FC<AppDropdownProps> = ({
   };
 
   const handleSelect = (nextValue: string) => {
+    triggerHaptic('tick');
     onChange(nextValue);
     setOpen(false);
     triggerRef.current?.focus();

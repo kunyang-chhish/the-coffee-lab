@@ -212,7 +212,7 @@ export const PostBrewLogCard: React.FC<PostBrewLogCardProps> = ({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-      className="w-full max-w-2xl mx-auto rounded-3xl bg-zinc-900/60 backdrop-blur-md border border-zinc-800 p-4 sm:p-5 space-y-4 shadow-[0_14px_36px_rgba(0,0,0,0.5)]"
+      className="w-full max-w-2xl phone-land:max-w-5xl mx-auto rounded-3xl bg-zinc-900/60 backdrop-blur-md border border-zinc-800 p-4 sm:p-5 space-y-4 shadow-[0_14px_36px_rgba(0,0,0,0.5)]"
     >
       {/* Card Header with Minimalist Notebook Icon */}
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-zinc-800/90">

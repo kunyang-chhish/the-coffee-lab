@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { V60LogoIcon } from './V60LogoIcon';
+import { triggerHaptic } from '../utils/audioAndWakeLock';
 
 interface SplashScreenProps {
   onDismiss: () => void;
@@ -81,7 +82,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onDismiss }) => {
         <motion.button
           type="button"
           whileTap={{ scale: 0.97 }}
-          onClick={onDismiss}
+          onClick={() => {
+            triggerHaptic('toggle');
+            onDismiss();
+          }}
           className="w-full bg-[#C86D44] hover:bg-[#D47A52] text-zinc-950 font-semibold text-base py-4 phone-land:py-3.5 px-6 rounded-2xl shadow-lg shadow-[#C86D44]/15 transition-colors cursor-pointer"
         >
           Let&apos;s brew!

@@ -209,13 +209,98 @@ export function playDrawdownCompleteChime(): void {
   }
 }
 
-export function triggerHaptics(pattern: number | number[]): void {
-  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+export type HapticPattern = 'tick' | 'toggle' | 'timerStart' | 'stageCue';
+
+const HAPTIC_VIBRATION_PATTERNS: Record<HapticPattern, number | number[]> = {
+  tick: 6,
+  toggle: 10,
+  timerStart: [12, 35, 18],
+  stageCue: [15, 45, 15],
+};
+
+const HAPTIC_AUDIO_OFFSETS_MS: Record<HapticPattern, number[]> = {
+  tick: [0],
+  toggle: [0],
+  timerStart: [0, 47],
+  stageCue: [0, 60],
+};
+
+const HAPTIC_AUDIO_GAIN: Record<HapticPattern, number> = {
+  tick: 0.04,
+  toggle: 0.055,
+  timerStart: 0.06,
+  stageCue: 0.06,
+};
+
+let hapticSoundEnabled = true;
+let lastHapticPattern: HapticPattern | null = null;
+let lastHapticTimestamp = 0;
+
+export function setHapticSoundEnabled(enabled: boolean): void {
+  hapticSoundEnabled = enabled;
+}
+
+/**
+ * Ultra-soft 1.8ms 120Hz Web Audio micro-tick pulse fallback for iOS Safari
+ * and devices where navigator.vibrate is unavailable. Completely silent when muted.
+ */
+function playMicroTickFallback(pattern: HapticPattern): void {
+  if (!hapticSoundEnabled) return;
+  try {
+    const bus = getAudioBus();
+    if (!bus) return;
+    const { ctx, masterIn } = bus;
+    const baseTime = ctx.currentTime + 0.002;
+    const peakGain = HAPTIC_AUDIO_GAIN[pattern];
+    const offsets = HAPTIC_AUDIO_OFFSETS_MS[pattern];
+
+    offsets.forEach((offsetMs) => {
+      const startTime = baseTime + offsetMs / 1000;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(120, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.0004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.0018);
+
+      osc.connect(gain);
+      gain.connect(masterIn);
+
+      osc.start(startTime);
+      osc.stop(startTime + 0.004);
+    });
+  } catch {
+    // Ignore restricted audio context errors
+  }
+}
+
+/**
+ * Central smooth haptic feedback helper with 24ms dedup guard to prevent
+ * touch + synthetic click double-firing. Uses navigator.vibrate when available
+ * and falls back to an ultra-soft 120Hz micro-tick pulse on iOS Safari.
+ */
+export function triggerHaptic(pattern: HapticPattern): void {
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (pattern === lastHapticPattern && now - lastHapticTimestamp < 24) {
+    return;
+  }
+  lastHapticPattern = pattern;
+  lastHapticTimestamp = now;
+
+  let vibrated = false;
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     try {
-      navigator.vibrate(pattern);
+      vibrated = Boolean(navigator.vibrate(HAPTIC_VIBRATION_PATTERNS[pattern]));
     } catch {
-      // Ignore vibration errors
+      vibrated = false;
     }
+  }
+
+  if (!vibrated) {
+    playMicroTickFallback(pattern);
   }
 }
 

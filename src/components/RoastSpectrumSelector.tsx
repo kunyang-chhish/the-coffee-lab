@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import { triggerHaptic } from '../utils/audioAndWakeLock';
 
 interface RoastSpectrumStop {
   id: string;
@@ -15,15 +16,7 @@ const ROAST_STOPS: RoastSpectrumStop[] = [
   { id: 'dark', label: 'Dark', color: '#2A170E' },
 ];
 
-function triggerDetentHaptic(): void {
-  try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(8);
-    }
-  } catch {
-    // Ignore unsupported vibration environments
-  }
-}
+
 
 interface RoastSpectrumSelectorProps {
   roastId: string;
@@ -49,7 +42,7 @@ export const RoastSpectrumSelector: React.FC<RoastSpectrumSelectorProps> = ({
       if (!nextStop) return;
       if (nextStop.id !== roastId || lastStepIdxRef.current !== clamped) {
         if (nextStop.id !== roastId) {
-          triggerDetentHaptic();
+          triggerHaptic('tick');
           onChangeRoast(nextStop.id);
         }
         lastStepIdxRef.current = clamped;

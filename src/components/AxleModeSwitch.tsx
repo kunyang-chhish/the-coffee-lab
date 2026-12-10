@@ -1,5 +1,6 @@
 import React from 'react';
 import type { AxleMode } from '../types/coffee';
+import { triggerHaptic } from '../utils/audioAndWakeLock';
 
 interface AxleModeSwitchProps {
   axleMode: AxleMode;
@@ -96,13 +97,7 @@ export const AxleModeSwitch: React.FC<AxleModeSwitchProps> = ({ axleMode, onChan
 
   const handleSelect = (next: AxleMode) => {
     if (next === axleMode) return;
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      try {
-        navigator.vibrate(10);
-      } catch {
-        // Ignore browsers blocking haptics
-      }
-    }
+    triggerHaptic('toggle');
     onChange(next);
   };
 

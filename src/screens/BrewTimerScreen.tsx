@@ -11,6 +11,7 @@ import type {
 } from '../types/coffee';
 import { MASAI_RED_TEXT_STYLE, formatClicksUnit, toDisplayClicks } from '../utils/axleMode';
 import { formatSeconds } from '../utils/extractionPhysics';
+import { triggerHaptic } from '../utils/audioAndWakeLock';
 import {
   VirtualPourSimulator,
   buildPourStageProfiles,
@@ -157,28 +158,7 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
     return null;
   }, [timerRunning, elapsedSec, activeProfile, nextProfile]);
 
-  // Subtle 15ms haptic pulse once when entering the T - 5s window for an upcoming step
-  const lastHapticStageRef = useRef<number | null>(null);
-  useEffect(() => {
-    if (elapsedSec === 0) {
-      lastHapticStageRef.current = null;
-      return;
-    }
-    if (
-      timerRunning &&
-      smartBanner?.mode === 'upcoming' &&
-      lastHapticStageRef.current !== smartBanner.stageIdx
-    ) {
-      lastHapticStageRef.current = smartBanner.stageIdx;
-      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-        try {
-          navigator.vibrate(15);
-        } catch {
-          // Ignore browsers that disallow vibration
-        }
-      }
-    }
-  }, [timerRunning, elapsedSec, smartBanner]);
+
 
   const overallProgress = Math.min(
     1,
@@ -197,7 +177,10 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
-            onClick={onBackToLab}
+            onClick={() => {
+              triggerHaptic('toggle');
+              onBackToLab();
+            }}
             aria-label={`Back to ${backLabel}`}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-[#111216]/80 border border-white/[0.08] hover:border-white/[0.16] px-3 py-1.5 rounded-xl shrink-0 active:scale-[0.97] transition-all whitespace-nowrap cursor-pointer"
           >
@@ -229,7 +212,10 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
           )}
           <button
             type="button"
-            onClick={onToggleSound}
+            onClick={() => {
+              triggerHaptic('toggle');
+              onToggleSound();
+            }}
             aria-label={soundEnabled ? 'Mute chimes' : 'Enable chimes'}
             className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl border active:scale-[0.97] transition-all whitespace-nowrap ${
               soundEnabled
@@ -244,7 +230,7 @@ export const BrewTimerScreen: React.FC<BrewTimerScreenProps> = ({
       </div>
 
       {/* BREW STAND COCKPIT (2-column grid in landscape; centered vertical stack in portrait) */}
-      <div className="flex flex-col gap-5 phone-land:grid phone-land:grid-cols-2 phone-land:gap-5 phone-land:items-center">
+      <div className="flex flex-col gap-5 phone-land:grid phone-land:grid-cols-2 phone-land:gap-4 phone-land:items-center">
       {/* LEFT HALF (Landscape): CENTERED STUDIO BREW DIAL + STAGE + BANNER + TRANSPORT CONTROLS */}
       <div className="relative flex flex-col items-center justify-center text-center phone-land:w-full phone-land:gap-3">
         {/* Ambient radial terracotta glow behind the circular dial */}

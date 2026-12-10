@@ -5,6 +5,7 @@
 
 @media (orientation: landscape) and (min-width: 560px) {
   .landscape-shell-container {
+    width: 100%;
     max-width: 64rem;
     padding-left: max(1.25rem, env(safe-area-inset-left));
     padding-right: max(1.25rem, env(safe-area-inset-right));
@@ -28,6 +29,7 @@
 html,
 body {
   min-height: 100dvh;
+  overflow-x: clip;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: #11100F;
   color: #F5F2EE;

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
+import { triggerHaptic } from '../utils/audioAndWakeLock';
 
 interface TerracottaStepperProps {
   onIncrement: () => void;
@@ -65,6 +66,7 @@ export const TerracottaStepper: React.FC<TerracottaStepperProps> = ({
     handledByPointerRef.current = true;
 
     // Fire immediate single-tap step (±1) on press
+    triggerHaptic('tick');
     if (direction === 'up') {
       callbacksRef.current.onIncrement();
     } else {
@@ -74,6 +76,7 @@ export const TerracottaStepper: React.FC<TerracottaStepperProps> = ({
     // After holdDelayMs (380ms), repeat every repeatIntervalMs (110ms) in ±10 increments
     holdTimeoutRef.current = window.setTimeout(() => {
       const fireHoldStep = () => {
+        triggerHaptic('tick');
         if (direction === 'up') {
           callbacksRef.current.onHoldIncrement?.();
         } else {
@@ -91,6 +94,7 @@ export const TerracottaStepper: React.FC<TerracottaStepperProps> = ({
       handledByPointerRef.current = false;
       return;
     }
+    triggerHaptic('tick');
     if (direction === 'up') {
       callbacksRef.current.onIncrement();
     } else {

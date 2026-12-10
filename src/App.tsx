@@ -26,7 +26,8 @@ import {
   playCountdownTick,
   playDrawdownCompleteChime,
   playPourStartChime,
-  triggerHaptics,
+  setHapticSoundEnabled,
+  triggerHaptic,
   useScreenWakeLock,
 } from './utils/audioAndWakeLock';
 import {
@@ -165,6 +166,10 @@ export default function App() {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const lastCueRef = useRef('');
+
+  useEffect(() => {
+    setHapticSoundEnabled(soundEnabled);
+  }, [soundEnabled]);
 
   // Keep screen awake whenever Brew Timer is actively running on Screen 3
   const wakeLockActive = useScreenWakeLock(timerRunning && step === 3);
@@ -333,30 +338,34 @@ export default function App() {
     return () => window.clearInterval(interval);
   }, [timerRunning]);
 
-  // Progressive Marimba Audio Chimes & Haptic Vibration Cues (Timer never auto-stops)
+  // Progressive Marimba Audio Chimes & Smooth Haptic Cues (Timer never auto-stops)
   useEffect(() => {
     if (!timerRunning || timerSchedule.length === 0) return;
 
     for (let i = 1; i < timerSchedule.length; i++) {
       const st = timerSchedule[i];
       const diff = st.startSec - elapsedSec;
-      if (
+      if (diff === 5 && lastCueRef.current !== `pre_${i}`) {
+        lastCueRef.current = `pre_${i}`;
+        triggerHaptic('stageCue');
+      } else if (
         (diff === 3 || diff === 2 || diff === 1) &&
         lastCueRef.current !== `tick_${i}_${diff}`
       ) {
         lastCueRef.current = `tick_${i}_${diff}`;
+        triggerHaptic('tick');
         if (soundEnabled) playCountdownTick();
       } else if (elapsedSec === st.startSec && lastCueRef.current !== `start_${i}`) {
         lastCueRef.current = `start_${i}`;
+        triggerHaptic('stageCue');
         if (soundEnabled) playPourStartChime();
-        triggerHaptics(200);
       }
     }
 
     if (elapsedSec === model.activeDrawdownSec && lastCueRef.current !== 'finish') {
       lastCueRef.current = 'finish';
+      triggerHaptic('stageCue');
       if (soundEnabled) playDrawdownCompleteChime();
-      triggerHaptics([220, 120, 220, 120, 320]);
     }
   }, [elapsedSec, timerRunning, timerSchedule, model.activeDrawdownSec, soundEnabled]);
 
@@ -736,12 +745,22 @@ export default function App() {
   }, []);
 
   const handleStartBrewTimer = useCallback(() => {
+    triggerHaptic('timerStart');
     setTimerRunning(true);
     if (elapsedSec === 0) {
       if (soundEnabled) playPourStartChime();
-      triggerHaptics(200);
     }
   }, [elapsedSec, soundEnabled]);
+
+  const handlePauseBrewTimer = useCallback(() => {
+    triggerHaptic('timerStart');
+    setTimerRunning(false);
+  }, []);
+
+  const handleUserResetBrewTimer = useCallback(() => {
+    triggerHaptic('timerStart');
+    handleResetBrewTimer();
+  }, [handleResetBrewTimer]);
 
   // Custom Recipe CRUD & JSON Import/Export
   const openSaveCurrentRecipeModal = useCallback(() => {
@@ -1019,8 +1038,8 @@ export default function App() {
                 wakeLockActive={wakeLockActive}
                 onToggleSound={handleToggleSound}
                 onStartOrResume={handleStartBrewTimer}
-                onPause={() => setTimerRunning(false)}
-                onReset={handleResetBrewTimer}
+                onPause={handlePauseBrewTimer}
+                onReset={handleUserResetBrewTimer}
                 onJumpToStep={(idx, startSec) => {
                   setElapsedSec(startSec);
                   lastCueRef.current = `start_${idx}`;

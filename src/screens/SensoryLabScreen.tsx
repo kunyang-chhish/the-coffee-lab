@@ -18,6 +18,7 @@ import { AppDropdown, type AppDropdownGroup } from '../components/AppDropdown';
 import { CupCalibrationVisual } from '../components/CupCalibrationVisual';
 import { SCAControlChart } from '../components/SCAControlChart';
 import { TerracottaStepper } from '../components/TerracottaStepper';
+import { triggerHaptic } from '../utils/audioAndWakeLock';
 import {
   MASAI_RED_TEXT_STYLE,
   formatClicksUnit,
@@ -190,7 +191,10 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
-            onClick={onBack}
+            onClick={() => {
+              triggerHaptic('toggle');
+              onBack();
+            }}
             aria-label={`Back to ${backLabel}`}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-[#111216]/80 border border-white/[0.08] hover:border-white/[0.16] px-3 py-1.5 rounded-xl shrink-0 active:scale-[0.97] transition-all whitespace-nowrap cursor-pointer"
           >
@@ -206,7 +210,10 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
         </div>
         <button
           type="button"
-          onClick={onToggleSound}
+          onClick={() => {
+            triggerHaptic('toggle');
+            onToggleSound();
+          }}
           aria-label={soundEnabled ? 'Mute brew chimes' : 'Enable brew chimes'}
           className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-medium shrink-0 active:scale-[0.97] transition-all ${
             soundEnabled
@@ -220,7 +227,7 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
       </div>
 
       {/* Landscape Split-View Wrapper (12-column grid in landscape; normal vertical flow in portrait) */}
-      <div className="space-y-5 phone-land:space-y-0 phone-land:grid phone-land:grid-cols-12 phone-land:gap-5 phone-land:items-start">
+      <div className="space-y-5 phone-land:space-y-0 phone-land:grid phone-land:grid-cols-12 phone-land:gap-4 phone-land:items-start">
       {/* LEFT COLUMN (col-span-7 in landscape): Recipes, Scale/Ratio & Extraction Controls */}
       <div className="space-y-5 phone-land:col-span-7 phone-land:min-w-0">
       {/* 1. COMPACT BREW RECIPES SELECTOR (TOP OF TAB) */}
@@ -390,6 +397,7 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
           <div
             onClick={() => {
               if (calcMode !== 'dose') {
+                triggerHaptic('toggle');
                 onChangeDoseInput(String(brewMath.dose));
                 onChangeCalcMode('dose');
               }
@@ -443,6 +451,7 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
           <div
             onClick={() => {
               if (calcMode !== 'water') {
+                triggerHaptic('toggle');
                 onChangeWaterInput(String(brewMath.totalWater));
                 onChangeCalcMode('water');
               }
@@ -498,6 +507,7 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
           <div
             onClick={() => {
               if (calcMode !== 'yield') {
+                triggerHaptic('toggle');
                 onChangeYieldInput(String(brewMath.beverageYield));
                 onChangeCalcMode('yield');
               }
@@ -570,7 +580,10 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
                     key={r}
                     type="button"
                     whileTap={{ scale: 0.94 }}
-                    onClick={() => onApplyRatioChange(r)}
+                    onClick={() => {
+                      triggerHaptic('tick');
+                      onApplyRatioChange(r);
+                    }}
                     className={`px-2 py-0.5 rounded-lg transition-colors ${
                       Math.abs(brewMath.ratio - r) < 0.05
                         ? 'bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466] font-semibold'
@@ -640,11 +653,12 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              onClick={() =>
+              onClick={() => {
+                triggerHaptic('tick');
                 onChangeClickOverride(
                   normalizeStandardClicks(model.activeClicks - clickStepDelta),
-                )
-              }
+                );
+              }}
               aria-label={`Finer (decrease by 1 ${isRedClix ? 'Red Click' : 'click'})`}
               title="Finer"
               className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
@@ -667,11 +681,12 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              onClick={() =>
+              onClick={() => {
+                triggerHaptic('tick');
                 onChangeClickOverride(
                   normalizeStandardClicks(model.activeClicks + clickStepDelta),
-                )
-              }
+                );
+              }}
               aria-label={`Coarser (increase by 1 ${isRedClix ? 'Red Click' : 'click'})`}
               title="Coarser"
               className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
@@ -709,7 +724,10 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              onClick={() => onChangeTempOverride(Math.max(82, model.activeTemp - 1))}
+              onClick={() => {
+                triggerHaptic('tick');
+                onChangeTempOverride(Math.max(82, model.activeTemp - 1));
+              }}
               aria-label="Decrease kettle temperature by 1 degree"
               className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
             >
@@ -729,7 +747,10 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              onClick={() => onChangeTempOverride(Math.min(100, model.activeTemp + 1))}
+              onClick={() => {
+                triggerHaptic('tick');
+                onChangeTempOverride(Math.min(100, model.activeTemp + 1));
+              }}
               aria-label="Increase kettle temperature by 1 degree"
               className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
             >
@@ -770,7 +791,10 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              onClick={() => onChangeAgitationOverride(Math.max(10, model.activeAgitation - 2))}
+              onClick={() => {
+                triggerHaptic('tick');
+                onChangeAgitationOverride(Math.max(10, model.activeAgitation - 2));
+              }}
               aria-label="Decrease agitation"
               className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
             >
@@ -790,7 +814,10 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              onClick={() => onChangeAgitationOverride(Math.min(100, model.activeAgitation + 2))}
+              onClick={() => {
+                triggerHaptic('tick');
+                onChangeAgitationOverride(Math.min(100, model.activeAgitation + 2));
+              }}
               aria-label="Increase agitation"
               className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
             >
@@ -827,9 +854,10 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              onClick={() =>
-                onChangeDrawdownOverride(Math.max(105, model.activeDrawdownSec - 5))
-              }
+              onClick={() => {
+                triggerHaptic('tick');
+                onChangeDrawdownOverride(Math.max(105, model.activeDrawdownSec - 5));
+              }}
               aria-label="Decrease target drawdown by 5 seconds"
               className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
             >
@@ -849,9 +877,10 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              onClick={() =>
-                onChangeDrawdownOverride(Math.min(310, model.activeDrawdownSec + 5))
-              }
+              onClick={() => {
+                triggerHaptic('tick');
+                onChangeDrawdownOverride(Math.min(310, model.activeDrawdownSec + 5));
+              }}
               aria-label="Increase target drawdown by 5 seconds"
               className="w-7 h-7 rounded-lg bg-[#141312] border border-[rgba(255,245,235,0.08)] hover:border-[rgba(255,245,235,0.18)] text-[#A8A29E] hover:text-[#F5F2EE] transition-colors flex items-center justify-center shrink-0"
             >
@@ -920,7 +949,10 @@ export const SensoryLabScreen: React.FC<SensoryLabScreenProps> = ({
         type="button"
         disabled={!isRecipeSelected}
         whileTap={isRecipeSelected ? { scale: 0.97 } : undefined}
-        onClick={onLaunchBrewTimer}
+        onClick={() => {
+          triggerHaptic('toggle');
+          onLaunchBrewTimer();
+        }}
         className={`w-full py-4 phone-land:py-3.5 px-5 rounded-2xl bg-[#E86F3A] text-[#070709] font-semibold text-sm transition-colors flex items-center justify-center gap-2 ${
           isRecipeSelected
             ? 'hover:bg-[#F47E4A] active:bg-[#C25222] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_28px_rgba(232,111,58,0.34)]'

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RotateCcw } from 'lucide-react';
+import { triggerHaptic } from '../utils/audioAndWakeLock';
 
 interface PullToResetBarProps {
   enabled: boolean;
@@ -35,13 +36,7 @@ function isDragBlockingTarget(target: EventTarget | null): boolean {
 }
 
 function triggerSubtleHaptic(): void {
-  try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(10);
-    }
-  } catch {
-    // Ignore unsupported vibration environments
-  }
+  triggerHaptic('toggle');
 }
 
 export const PullToResetBar: React.FC<PullToResetBarProps> = ({ enabled, onReset }) => {

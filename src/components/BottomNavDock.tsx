@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { Compass, NotebookPen, SlidersHorizontal, Timer } from 'lucide-react';
 import type { AppStep } from '../types/coffee';
+import { triggerHaptic } from '../utils/audioAndWakeLock';
 
 interface BottomNavDockProps {
   step: AppStep;
@@ -43,7 +44,12 @@ export const BottomNavDock: React.FC<BottomNavDockProps> = ({ step, onSelectStep
               type="button"
               aria-current={isActive ? 'page' : undefined}
               whileTap={{ scale: 0.96 }}
-              onClick={() => onSelectStep(tab.id)}
+              onClick={() => {
+                if (tab.id !== step) {
+                  triggerHaptic('toggle');
+                }
+                onSelectStep(tab.id);
+              }}
               className={`relative flex flex-col phone-land:flex-row items-center justify-center gap-1 phone-land:gap-1.5 py-2 phone-land:py-1.5 px-2 rounded-xl text-[11px] font-medium transition-colors min-h-[48px] phone-land:min-h-[40px] cursor-pointer ${
                 isActive
                   ? 'text-[#E59670] font-semibold'

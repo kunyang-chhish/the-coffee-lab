@@ -8,6 +8,7 @@ import {
   MIXED_VARIETALS_ID,
   VARIETIES,
 } from '../data/coffeeAtlas';
+import { triggerHaptic } from '../utils/audioAndWakeLock';
 
 interface VarietalPickerSheetProps {
   isOpen: boolean;
@@ -15,16 +16,6 @@ interface VarietalPickerSheetProps {
   customVarietyName: string;
   onCancel: () => void;
   onConfirm: (nextIds: string[], nextCustomName: string) => void;
-}
-
-function triggerTapHaptic(ms = 10): void {
-  try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(ms);
-    }
-  } catch {
-    // Ignore unsupported vibration environments
-  }
 }
 
 export const VarietalPickerSheet: React.FC<VarietalPickerSheetProps> = ({
@@ -93,7 +84,7 @@ export const VarietalPickerSheet: React.FC<VarietalPickerSheetProps> = ({
   const hasAnySelection = draftIds.length > 0;
 
   const triggerLimitNudge = () => {
-    triggerTapHaptic(18);
+    triggerHaptic('tick');
     setLimitNudge(true);
     if (nudgeTimerRef.current !== null) {
       window.clearTimeout(nudgeTimerRef.current);
@@ -108,20 +99,20 @@ export const VarietalPickerSheet: React.FC<VarietalPickerSheetProps> = ({
       // Tapping any standard varietal automatically clears Mixed Varietals or Custom
       const cleaned = prev.filter((item) => item !== MIXED_VARIETALS_ID && item !== CUSTOM_VARIETY_ID);
       if (cleaned.includes(id)) {
-        triggerTapHaptic(8);
+        triggerHaptic('tick');
         return cleaned.filter((item) => item !== id);
       }
       if (cleaned.length >= MAX_SINGLE_ORIGIN_VARIETALS) {
         triggerLimitNudge();
         return cleaned;
       }
-      triggerTapHaptic(10);
+      triggerHaptic('tick');
       return [...cleaned, id];
     });
   };
 
   const handleToggleSpecial = (specialId: string) => {
-    triggerTapHaptic(10);
+    triggerHaptic('tick');
     setDraftIds((prev) => {
       if (prev.length === 1 && prev[0] === specialId) {
         return [];
@@ -137,13 +128,18 @@ export const VarietalPickerSheet: React.FC<VarietalPickerSheetProps> = ({
   };
 
   const handleClear = () => {
-    triggerTapHaptic(8);
+    triggerHaptic('tick');
     setDraftIds([]);
     setDraftCustomName('');
   };
 
+  const handleCancel = () => {
+    triggerHaptic('toggle');
+    onCancel();
+  };
+
   const handleConfirm = () => {
-    triggerTapHaptic(12);
+    triggerHaptic('toggle');
     onConfirm(draftIds, draftIds.includes(CUSTOM_VARIETY_ID) ? draftCustomName : '');
   };
 
@@ -226,9 +222,9 @@ export const VarietalPickerSheet: React.FC<VarietalPickerSheetProps> = ({
               </div>
             </div>
 
-            {/* Uniform Line-Free Grid Body (2-col portrait → 3-col landscape → 4-col wider landscape) */}
+            {/* Uniform Line-Free Grid Body (2-col portrait → 3-col landscape) */}
             <div className="flex-1 overflow-y-auto px-4 sm:px-6 landscape-shell-container pt-1 pb-6 phone-land:pb-4 dropdown-scroll">
-              <div className="grid grid-cols-2 phone-land:grid-cols-3 phone-land-wide:grid-cols-4 gap-[10px]">
+              <div className="grid grid-cols-2 phone-land:grid-cols-3 gap-[10px]">
                 {standardVarieties.map((v) => {
                   const isSelected = draftIds.includes(v.id);
                   const isMutedByLimit = atStandardLimit && !isSelected;
@@ -340,7 +336,7 @@ export const VarietalPickerSheet: React.FC<VarietalPickerSheetProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={onCancel}
+                  onClick={handleCancel}
                   className="h-12 phone-land:h-11 rounded-2xl border border-[#D96B27]/90 bg-transparent text-[#FF9466] text-sm font-semibold hover:bg-[#E86F3A]/10 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
                 >
                   Cancel

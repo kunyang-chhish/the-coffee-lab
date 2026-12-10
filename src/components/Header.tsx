@@ -4,6 +4,7 @@ import type { AxleMode, PaperType } from '../types/coffee';
 import { AxleModeSwitch } from './AxleModeSwitch';
 import { V60LogoIcon } from './V60LogoIcon';
 import { PWAInstallButton } from './PWAInstallButton';
+import { triggerHaptic } from '../utils/audioAndWakeLock';
 
 interface HeaderProps {
   paperType: PaperType;
@@ -92,14 +93,13 @@ export const Header: React.FC<HeaderProps> = ({
 
   const handleSelectPaper = (next: PaperType) => {
     if (next === paperType) return;
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      try {
-        navigator.vibrate(10);
-      } catch {
-        // Ignore unsupported haptics
-      }
-    }
+    triggerHaptic('toggle');
     onChangePaperType(next);
+  };
+
+  const handleLogoGoHome = () => {
+    triggerHaptic('toggle');
+    onGoHome();
   };
 
   return (
@@ -110,11 +110,11 @@ export const Header: React.FC<HeaderProps> = ({
           role="button"
           tabIndex={0}
           whileTap={{ scale: 0.97 }}
-          onClick={onGoHome}
+          onClick={handleLogoGoHome}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              onGoHome();
+              handleLogoGoHome();
             }
           }}
           title="Return to Home Screen"

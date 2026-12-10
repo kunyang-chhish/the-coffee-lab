@@ -14,6 +14,7 @@ import { resolveVarietiesProfile } from '../utils/extractionPhysics';
 import { AppDropdown, type AppDropdownGroup, type AppDropdownOption } from '../components/AppDropdown';
 import { RoastSpectrumSelector } from '../components/RoastSpectrumSelector';
 import { VarietalPickerSheet } from '../components/VarietalPickerSheet';
+import { triggerHaptic } from '../utils/audioAndWakeLock';
 
 interface OriginScreenProps {
   composition: CompositionType;
@@ -203,7 +204,7 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
       : 'ORIGIN & TERROIR';
 
   return (
-    <div className="space-y-5 pb-20 phone-land:space-y-0 phone-land:grid phone-land:grid-cols-12 phone-land:gap-5 phone-land:items-start phone-land:pb-20">
+    <div className="space-y-5 pb-20 phone-land:space-y-0 phone-land:grid phone-land:grid-cols-12 phone-land:gap-4 phone-land:items-start phone-land:pb-20">
       {/* LEFT COLUMN (Landscape col-span-6): Origin & Terroir Card + Origin & Cultivar Selectors */}
       <div className="space-y-5 phone-land:col-span-6 phone-land:space-y-4 phone-land:min-w-0">
       {/* COMPACT EDITORIAL ORIGIN & TERROIR HERO CARD */}
@@ -232,7 +233,12 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => onChangeComposition(opt.id)}
+                  onClick={() => {
+                    if (composition !== opt.id) {
+                      triggerHaptic('toggle');
+                      onChangeComposition(opt.id);
+                    }
+                  }}
                   className={`relative px-3 py-1 rounded-lg font-medium transition-colors ${
                     isActive ? 'text-[#FF9466] font-semibold' : 'text-zinc-500 hover:text-zinc-200'
                   }`}
@@ -358,7 +364,10 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
                 aria-label="Variety or Cultivar"
                 aria-haspopup="dialog"
                 aria-expanded={varietalSheetOpen}
-                onClick={() => setSheetOpen(true)}
+                onClick={() => {
+                  triggerHaptic('toggle');
+                  setSheetOpen(true);
+                }}
                 className={`w-full phone-land:col-span-2 phone-land:order-3 bg-[#111216] border rounded-xl px-3.5 py-3 text-left flex items-center justify-between gap-2.5 transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:border-[#E86F3A] cursor-pointer ${
                   varietalSheetOpen
                     ? 'border-[#E86F3A]/70 shadow-[0_0_22px_rgba(232,111,58,0.16)]'
@@ -487,7 +496,10 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => onChangeTarget(t.id)}
+                  onClick={() => {
+                    triggerHaptic('toggle');
+                    onChangeTarget(t.id);
+                  }}
                   className={`rounded-2xl p-4 phone-land:p-3 text-left flex flex-col justify-between min-h-[104px] phone-land:min-h-[82px] active:scale-[0.98] transition-all ${
                     selected
                       ? 'bg-[#E86F3A]/15 backdrop-blur-md border border-[#E86F3A]/80 shadow-[0_0_20px_rgba(232,111,58,0.22)] text-[#FF9466]'
@@ -521,7 +533,10 @@ export const OriginScreen: React.FC<OriginScreenProps> = ({
           type="button"
           disabled={!isOriginComplete}
           whileTap={isOriginComplete ? { scale: 0.97 } : undefined}
-          onClick={onContinue}
+          onClick={() => {
+            triggerHaptic('toggle');
+            onContinue();
+          }}
           className={`w-full py-4 phone-land:py-3.5 px-5 rounded-2xl bg-[#E86F3A] text-[#070709] font-semibold text-sm transition-colors flex items-center justify-center gap-2 ${
             isOriginComplete
               ? 'hover:bg-[#F47E4A] active:bg-[#C25222] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_10px_32px_rgba(232,111,58,0.42)]'

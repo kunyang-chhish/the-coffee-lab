@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { AxleMode, CustomRecipe, CustomRecipeStep } from '../types/coffee';
 import { MASAI_RED_TEXT_STYLE, fromDisplayClicks, toDisplayClicks } from '../utils/axleMode';
+import { triggerHaptic } from '../utils/audioAndWakeLock';
 
 export interface RecipeFormDefaults {
   id: string | null;
@@ -67,6 +68,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!defaults || !name.trim()) return;
+    triggerHaptic('toggle');
     const recipeId = defaults.id || `custom_${Date.now()}`;
     onSave({
       id: recipeId,
@@ -311,7 +313,10 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
             <motion.button
               type="button"
               whileTap={{ scale: 0.97 }}
-              onClick={onClose}
+              onClick={() => {
+                triggerHaptic('toggle');
+                onClose();
+              }}
               className="px-4 py-2 rounded-xl bg-[#070709] border border-white/[0.08] text-zinc-300 hover:text-zinc-100 text-xs font-medium transition-colors"
             >
               Cancel

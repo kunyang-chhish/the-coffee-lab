@@ -124,7 +124,7 @@ export const PostBrewLogScreen: React.FC<PostBrewLogScreenProps> = ({
       />
 
       {/* Saved Brew History Journal */}
-      <section className="w-full max-w-2xl mx-auto space-y-3">
+      <section className="w-full max-w-2xl phone-land:max-w-5xl mx-auto space-y-3">
         <div className="flex items-center justify-between gap-3 px-1">
           <div className="flex items-center gap-2 min-w-0">
             <NotebookPen className="w-4 h-4 text-[#C86D44] shrink-0" />
