@@ -13,7 +13,6 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
-          'manifest.json',
           'icon.svg',
           'apple-touch-icon.png',
           'icon-192.png',
@@ -22,7 +21,19 @@ export default defineConfig(() => {
         manifest: false,
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['**/assets/aistudio/**'],
           runtimeCaching: [
+            {
+              urlPattern: /\/manifest\.json(\?.*)?$/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'pwa-manifest-cache',
+                networkTimeoutSeconds: 3,
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',

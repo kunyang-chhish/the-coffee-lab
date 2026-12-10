@@ -862,7 +862,7 @@ export default function App() {
 
   return (
     <>
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" initial={false}>
       {showSplash ? (
         <SplashScreen key="welcome-home" onDismiss={handleEnterApp} />
       ) : (
@@ -872,7 +872,7 @@ export default function App() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className="relative min-h-screen bg-[#11100F] text-[#F5F2EE] selection:bg-[#C86D44]/30 selection:text-[#F5F2EE] overflow-x-clip pb-28"
+          className="relative min-h-[100dvh] bg-[#11100F] text-[#F5F2EE] selection:bg-[#C86D44]/30 selection:text-[#F5F2EE] overflow-x-clip pb-[calc(6.5rem+env(safe-area-inset-bottom))] phone-land:pb-[calc(5.25rem+env(safe-area-inset-bottom))]"
         >
       {/* Subtle Ambient Warm Terracotta Glow behind top hero workspace */}
       <div

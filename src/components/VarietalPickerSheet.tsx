@@ -181,7 +181,7 @@ export const VarietalPickerSheet: React.FC<VarietalPickerSheetProps> = ({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '100%', opacity: 0.92 }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full max-w-2xl phone-land:max-w-5xl h-[90dvh] max-h-[90vh] phone-land:h-[94dvh] phone-land:max-h-[94vh] bg-[#111216]/96 backdrop-blur-2xl border-t border-x border-white/[0.09] rounded-t-3xl shadow-[0_-20px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden"
+            className="relative z-10 w-full max-w-2xl phone-land:max-w-5xl h-[90dvh] max-h-[90dvh] phone-land:h-[94dvh] phone-land:max-h-[94dvh] bg-[#111216]/96 backdrop-blur-2xl border-t border-x border-white/[0.09] rounded-t-3xl shadow-[0_-20px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden"
           >
             {/* Subtle Sheet Handle */}
             <div className="shrink-0 pt-2.5 pb-1 phone-land:pt-2 phone-land:pb-0.5 flex justify-center">

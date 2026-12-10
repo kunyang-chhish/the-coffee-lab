@@ -27,9 +27,9 @@ export const BottomNavDock: React.FC<BottomNavDockProps> = ({ step, onSelectStep
       className="pointer-events-none flex justify-center"
       style={{
         position: 'fixed',
-        left: '16px',
-        right: '16px',
-        bottom: 'max(16px, env(safe-area-inset-bottom))',
+        left: 'max(16px, env(safe-area-inset-left))',
+        right: 'max(16px, env(safe-area-inset-right))',
+        bottom: 'max(12px, env(safe-area-inset-bottom))',
         zIndex: 40,
       }}
     >
